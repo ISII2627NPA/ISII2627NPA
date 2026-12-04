@@ -54,54 +54,55 @@
                     </tr>
                     <tr>
                         <th>Código de descuento</th>
-                        <td id="CodigoDescuento">@(string.IsNullOrWhiteSpace(compra.CodigoDescuento) ? "Ninguno" : compra.CodigoDescuento)</td>
-                    </tr>
-                    <tr>
-                        <th>Libros comprados</th>
-                        <td id="ItemsCount">@(compra.CompraItems?.Count ?? 0)</td>
-                    </tr>
-                </table>
-            </div>
-        </div>
-
-        <h4 class="mb-3">Libros en la Compra</h4>
-
-        <table class="table table-striped table-hover" id="LibrosComprados">
-            <thead class="table-dark">
-                <tr>
-                    <th scope="col">Título</th>
-                    <th scope="col">Género</th>
-                    <th scope="col">Editorial</th>
-                    <th scope="col" class="text-center">Cantidad</th>
-                    <th scope="col" class="text-end">Precio Compra</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (compra.CompraItems != null)
-                {
-                    @foreach (var item in compra.CompraItems)
-                    {
-                        <tr id="CompraItem_@item.LibroId">
-                            <td>@item.Titulo</td>
-                            <td>@item.Genero</td>
-                            <td>@item.Editorial</td>
-                            <td class="text-center">@item.Cantidad</td>
-                            <td class="text-end">@item.PrecioCompra.ToString("0.00") €</td>
+                        <td id="CodigoDescuento">@(string.IsNullOrWhiteSpace(compra.CodigoDescuento) ? "Ninguno" :
+                                                    compra.CodigoDescuento)</td>
                         </tr>
+                        <tr>
+                            <th>Libros comprados</th>
+                            <td id="ItemsCount">@(compra.CompraItems?.Sum(ci => ci.Cantidad) ?? 0)</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <h4 class="mb-3">Libros en la Compra</h4>
+
+            <table class="table table-striped table-hover" id="LibrosComprados">
+                <thead class="table-dark">
+                    <tr>
+                        <th scope="col">Título</th>
+                        <th scope="col">Género</th>
+                        <th scope="col">Editorial</th>
+                        <th scope="col" class="text-center">Cantidad</th>
+                        <th scope="col" class="text-end">Precio Compra</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (compra.CompraItems != null)
+                    {
+                        @foreach (var item in compra.CompraItems)
+                        {
+                            <tr id="CompraItem_@item.LibroId">
+                                <td>@item.Titulo</td>
+                                <td>@item.Genero</td>
+                                <td>@item.Editorial</td>
+                                <td class="text-center">@item.Cantidad</td>
+                                <td class="text-end">@item.PrecioCompra.ToString("0.00") €</td>
+                            </tr>
+                        }
                     }
-                }
-            </tbody>
-            <tfoot class="table-light">
-                <tr>
-                    <th scope="row" colspan="4" class="text-end">Precio Total</th>
-                    <td id="TotalPrice" class="text-end fw-bold">
-                        @compra.PrecioTotal.ToString("0.00") €
-                    </td>
-                </tr>
-            </tfoot>
-        </table>
-    }
-</div>
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <th scope="row" colspan="4" class="text-end">Precio Total</th>
+                        <td id="TotalPrice" class="text-end fw-bold">
+                            @compra.PrecioTotal.ToString("0.00") €
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        }
+    </div>
 
 @code {
     [Parameter]
@@ -139,9 +140,9 @@
 
     private string GetMetodoPagoNombre(int metodoPagoId) => metodoPagoId switch
     {
-        1 => "Tarjeta de Crédito",
-        2 => "PayPal",
-        3 => "Efectivo",
+        1 => "Visa",
+        2 => "GooglePay",
+        3 => "PayPal",
         _ => $"Método #{metodoPagoId}"
     };
 }
