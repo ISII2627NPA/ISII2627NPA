@@ -59,7 +59,7 @@
                         </tr>
                         <tr>
                             <th>Libros comprados</th>
-                            <td id="ItemsCount">@(compra.CompraItems?.Count ?? 0)</td>
+                            <td id="ItemsCount">@(compra.CompraItems?.Sum(ci => ci.Cantidad) ?? 0)</td>
                         </tr>
                     </table>
                 </div>

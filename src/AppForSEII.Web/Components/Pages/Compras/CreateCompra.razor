@@ -1,6 +1,7 @@
 @page "/compras/createcompra"
 
 @using AppForSEII.Web.API
+@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @attribute [Authorize]
@@ -62,7 +63,8 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-floating">
-                            <InputSelect class="form-select" @bind-Value="compra.MetodoPagoId" id="MetodoPago">
+                            <InputSelect class="form-select" @bind-Value="compra.MetodoPagoId"
+                                         @bind-Value:after="OnMetodoPagoChanged" id="MetodoPago">
                                 <option value="0">Selecciona un método de pago</option>
                                 <option value="1">Visa</option>
                                 <option value="2">GooglePay</option>
@@ -71,7 +73,16 @@
                             <label for="MetodoPago">Método de pago *</label>
                         </div>
                     </div>
-                    @if (compra.MetodoPagoId != 0)
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <InputText @bind-Value="compra.CodigoDescuento"
+                                       @bind-Value:after="NormalizarCodigoDescuento" class="form-control" id="CodigoDescuento"
+                                       placeholder=" " />
+                            <label for="CodigoDescuento">Código de descuento (opcional, 5-10 caracteres)</label>
+                        </div>
+                    </div>
+
+                    @if (compra.MetodoPagoId == 1)
                     {
                         <div class="col-md-6">
                             <div class="form-floating">
@@ -80,15 +91,33 @@
                                 <label for="NumeroTarjeta">Número de tarjeta *</label>
                             </div>
                         </div>
-                    }
-                    <div class="@(compra.MetodoPagoId != 0 ? "col-md-12" : "col-md-6")">
-                        <div class="form-floating">
-                            <InputText @bind-Value="compra.CodigoDescuento"
-                                       @bind-Value:after="NormalizarCodigoDescuento" class="form-control" id="CodigoDescuento"
-                                       placeholder=" " />
-                            <label for="CodigoDescuento">Código de descuento (opcional, 5-10 caracteres)</label>
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <InputDate @bind-Value="fechaCaducidad" class="form-control" id="FechaCaducidad" />
+                                <label for="FechaCaducidad">Fecha de caducidad *</label>
+                            </div>
                         </div>
-                    </div>
+                    }
+                    else if (compra.MetodoPagoId == 2)
+                    {
+                        <div class="col-md-12">
+                            <div class="form-floating">
+                                <InputText @bind-Value="emailGooglePay" class="form-control" id="EmailGooglePay"
+                                           placeholder=" " />
+                                <label for="EmailGooglePay">Email de GooglePay *</label>
+                            </div>
+                        </div>
+                    }
+                    else if (compra.MetodoPagoId == 3)
+                    {
+                        <div class="col-md-12">
+                            <div class="form-floating">
+                                <InputText @bind-Value="telefonoPayPal" class="form-control" id="TelefonoPayPal"
+                                           placeholder=" " />
+                                <label for="TelefonoPayPal">Número de teléfono de PayPal *</label>
+                            </div>
+                        </div>
+                    }
                 </div>
             </div>
         </div>
@@ -161,7 +190,12 @@
 @code {
     private CompraForCreateDTO compra => carritoState.Compra;
 
+    // Campos propios de cada método de pago (solo interfaz)
     private string numeroTarjeta = "";
+    private DateTime? fechaCaducidad;
+    private string emailGooglePay = "";
+    private string telefonoPayPal = "";
+
     private string messageError = "";
     private bool isSubmitting = false;
 
@@ -182,6 +216,11 @@
         }
 
         RecalcularTotal();
+    }
+
+    private void OnMetodoPagoChanged()
+    {
+        messageError = "";
     }
 
     private void RecalcularTotal()
@@ -221,10 +260,41 @@
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(numeroTarjeta))
+        if (compra.MetodoPagoId == 1)
         {
-            messageError = "Debes introducir un número de tarjeta asociado al método de pago.";
-            return;
+            if (string.IsNullOrWhiteSpace(numeroTarjeta))
+            {
+                messageError = "El número de tarjeta es obligatorio.";
+                return;
+            }
+
+            if (fechaCaducidad is null)
+            {
+                messageError = "La fecha de caducidad es obligatoria.";
+                return;
+            }
+        }
+        else if (compra.MetodoPagoId == 2)
+        {
+            if (string.IsNullOrWhiteSpace(emailGooglePay))
+            {
+                messageError = "El email es obligatorio.";
+                return;
+            }
+
+            if (!new EmailAddressAttribute().IsValid(emailGooglePay.Trim()))
+            {
+                messageError = "El formato del correo electrónico no es válido.";
+                return;
+            }
+        }
+        else if (compra.MetodoPagoId == 3)
+        {
+            if (string.IsNullOrWhiteSpace(telefonoPayPal))
+            {
+                messageError = "El número de teléfono es obligatorio.";
+                return;
+            }
         }
 
         messageError = "";
