@@ -140,9 +140,9 @@
 
     private string GetMetodoPagoNombre(int metodoPagoId) => metodoPagoId switch
     {
-        1 => "Visa",
-        2 => "GooglePay",
-        3 => "PayPal",
+        1 or 2 or 3 => "Visa",
+        4 or 5 or 6 => "PayPal",
+        7 or 8 or 9 => "GooglePay",
         _ => $"Método #{metodoPagoId}"
     };
 }

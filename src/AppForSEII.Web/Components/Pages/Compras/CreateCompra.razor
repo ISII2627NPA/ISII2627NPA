@@ -67,8 +67,8 @@
                                          @bind-Value:after="OnMetodoPagoChanged" id="MetodoPago">
                                 <option value="0">Selecciona un método de pago</option>
                                 <option value="1">Visa</option>
-                                <option value="2">GooglePay</option>
-                                <option value="3">PayPal</option>
+                                <option value="7">GooglePay</option>
+                                <option value="4">PayPal</option>
                             </InputSelect>
                             <label for="MetodoPago">Método de pago *</label>
                         </div>
@@ -98,7 +98,7 @@
                             </div>
                         </div>
                     }
-                    else if (compra.MetodoPagoId == 2)
+                    else if (compra.MetodoPagoId == 7)
                     {
                         <div class="col-md-12">
                             <div class="form-floating">
@@ -108,7 +108,7 @@
                             </div>
                         </div>
                     }
-                    else if (compra.MetodoPagoId == 3)
+                    else if (compra.MetodoPagoId == 4)
                     {
                         <div class="col-md-12">
                             <div class="form-floating">
@@ -168,7 +168,7 @@
                                 <td>@item.Editorial</td>
                                 <td class="text-end">@item.PrecioCompra.ToString("0.00") €</td>
                                 <td class="text-center">
-                                    <InputNumber @bind-Value="item.Cantidad" @bind-Value:after="RecalcularTotal"
+                                    <InputNumber @bind-Value="item.Cantidad" @bind-Value:after="RecalcularTotal" min="1"
                                                  class="form-control form-control-sm text-center" style="width: 90px; margin: 0 auto;"
                                                  id="@($"cantidad_{item.LibroId}")" />
                                 </td>
@@ -225,7 +225,7 @@
 
     private void RecalcularTotal()
     {
-        compra.PrecioTotal = compra.CompraItems.Sum(ci => ci.PrecioCompra * ci.Cantidad);
+        compra.PrecioTotal = compra.CompraItems.Sum(ci => ci.Cantidad > 0 ? ci.PrecioCompra * ci.Cantidad : 0);
     }
 
     private void NormalizarCodigoDescuento()
@@ -239,6 +239,7 @@
     private void RemoveCompraItem(CompraItemDTO item)
     {
         carritoState.RemoveCompraItemToCompra(item);
+        RecalcularTotal();
     }
 
     private void ModifyCompraItems()
@@ -251,6 +252,16 @@
         if (!compra.CompraItems.Any())
         {
             messageError = "Debes seleccionar al menos un libro para comprar.";
+            return;
+        }
+        var librosCantidadInvalida = compra.CompraItems
+            .Where(ci => ci.Cantidad <= 1)
+            .Select(ci => $"Error! La cantidad para el libro '{ci.Titulo}' debe ser mayor que 1")
+            .ToList();
+
+        if (librosCantidadInvalida.Any())
+        {
+            messageError = string.Join(" | ", librosCantidadInvalida);
             return;
         }
 
@@ -274,7 +285,7 @@
                 return;
             }
         }
-        else if (compra.MetodoPagoId == 2)
+        else if (compra.MetodoPagoId == 7)
         {
             if (string.IsNullOrWhiteSpace(emailGooglePay))
             {
@@ -288,7 +299,7 @@
                 return;
             }
         }
-        else if (compra.MetodoPagoId == 3)
+        else if (compra.MetodoPagoId == 4)
         {
             if (string.IsNullOrWhiteSpace(telefonoPayPal))
             {
