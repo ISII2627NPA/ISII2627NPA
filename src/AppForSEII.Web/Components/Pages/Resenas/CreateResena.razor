@@ -108,6 +108,7 @@
                             <th>Título</th>
                             <th>Tipo de libro</th>
                             <th>Editorial</th>
+                            <th class="text-center">Calif. media</th>
                             <th style="width: 140px;">Calificación (1-5) *</th>
                             <th>Descripción (opcional, 20-100 car.)</th>
                             <th>Acción</th>
@@ -120,6 +121,9 @@
                                 <td>@item.Titulo</td>
                                 <td>@item.TipoLibro</td>
                                 <td>@item.Editorial</td>
+                                <td class="text-center" id="@($"calificacionMedia_{item.LibroId}")">
+                                    @ResenaState.GetCalificacionMedia(item.LibroId).ToString("0.0")
+                                </td>
                                 <td>
                                     <InputNumber @bind-Value="item.Calificacion"
                                                  class="form-control"
