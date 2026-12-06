@@ -109,7 +109,7 @@
                         <div class="alert alert-danger p-2 mb-3"><small>@errorCarrito</small></div>
                     }
 
-                    <button class="btn btn-primary w-100 fw-bold" id="comprarLibrosButton" @onclick="ComprarLibros">Continuar a Comprar</button>
+                    <button class="btn btn-primary w-100 fw-bold" id="comprarLibrosButton"disabled="@(!carrito.CompraItems.Any())" @onclick="ComprarLibros">Continuar a Comprar</button>
                 </div>
             </div>
         </div>
