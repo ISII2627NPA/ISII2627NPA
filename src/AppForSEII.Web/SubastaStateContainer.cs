@@ -38,7 +38,10 @@ namespace AppForSEII.Web
 
         public void ClearSubasta()
         {
-            Subasta.SubastaItems.Clear();
+            Subasta = new SubastaForCreateDTO()
+            {
+                SubastaItems = new List<SubastaItemDTO>()
+            };
             NotifyStateChanged();
         }
     }
