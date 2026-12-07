@@ -72,9 +72,7 @@ namespace AppForSEII.UIT.UC_Subastar
                 if (fechaCaducidad.HasValue)
                 {
                     WaitForBeingVisible(_inputFechaCaducidadBy);
-                    var inputFecha = _driver.FindElement(_inputFechaCaducidadBy);
-                    inputFecha.SendKeys(fechaCaducidad.Value.ToString("dd/MM/yyyy"));
-                    inputFecha.SendKeys(Keys.Tab);
+                    InputDateInDatePicker(_inputFechaCaducidadBy, fechaCaducidad.Value);
                 }
             }
             else if (metodoPago == "PayPal")

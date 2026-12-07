@@ -55,7 +55,7 @@ namespace AppForSEII.UIT.UC_Subastar
             Precondition_perform_login();
             System.Threading.Thread.Sleep(2000);
 
-            var menuSubastarBy = By.CssSelector("a[href*='subastas/listlibrosforsubasta']");
+            var menuSubastarBy = By.Id("SubastarLibros");
             listLibros_PO.WaitForBeingClickable(menuSubastarBy);
             _driver.FindElement(menuSubastarBy).Click();
 
@@ -72,7 +72,7 @@ namespace AppForSEII.UIT.UC_Subastar
         [InlineData(libroTitulo2, libroAutor2, libroEditorial2, libroTipo2, "", "Planeta")]
         [InlineData(libroTitulo4, libroAutor4, libroEditorial4, libroTipo4, "El Hobbit", "Minotauro")]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC3_FA1_FiltrarPorTituloYEditorial(
+        public void UC3_5_6_7_FA1_FiltrarPorTituloYEditorial(
             string expectedTitulo, string expectedAutor, string expectedEditorial, string expectedTipo,
             string filtroTitulo, string filtroEditorial)
         {
@@ -90,17 +90,16 @@ namespace AppForSEII.UIT.UC_Subastar
             Assert.True(listLibros_PO.CheckListOfLibros(expectedLibros));
         }
 
-        // Flujo Alternativo 0: no se encuentran libros disponibles / sin resultados
-        [Fact]
+        // Flujo Alternativo 0: no hay libros disponibles para subasta (stock = 0)
+        [Fact(Skip = "Primero ejecutar el script dbo.Libros.Stock0.sql para poner el stock a 0")]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC3_FA0_SinLibrosDisponibles()
+        public void UC3_4_FA0_SinLibrosDisponibles()
         {
             // Arrange
-            InitialStepsForSubastarLibros();
             string expectedError = "No hay stock de libros o no coinciden con los filtros.";
 
             // Act
-            listLibros_PO.FilterLibros("LibroInexistenteXYZ", "");
+            InitialStepsForSubastarLibros();
 
             // Assert
             Assert.True(listLibros_PO.CheckMessageError(expectedError));
@@ -109,7 +108,7 @@ namespace AppForSEII.UIT.UC_Subastar
         // Flujo Alternativo 4: intentar continuar a pujar sin libros seleccionados
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC3_FA4_ContinuarSinLibrosSeleccionados()
+        public void UC3_12_FA4_ContinuarSinLibrosSeleccionados()
         {
             // Arrange
             InitialStepsForSubastarLibros();
@@ -126,7 +125,7 @@ namespace AppForSEII.UIT.UC_Subastar
         // Flujo Básico 3 y Flujo Alternativo 3: añadir libros y eliminar uno del carrito
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC3_FA3_ModificarListaDePujas()
+        public void UC3_11_FA3_ModificarListaDePujas()
         {
             // Arrange
             InitialStepsForSubastarLibros();
@@ -156,7 +155,7 @@ namespace AppForSEII.UIT.UC_Subastar
         [InlineData("PayPal", "600000000")]
         [InlineData("GooglePay", "peter@uclm.es")]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC3_FB_SubastarLibros(string metodoPago, string datoPago)
+        public void UC3_1_2_3_FB_SubastarLibros(string metodoPago, string datoPago)
         {
             // Arrange
             InitialStepsForSubastarLibros();
@@ -196,7 +195,7 @@ namespace AppForSEII.UIT.UC_Subastar
         [InlineData("-10")]
         [InlineData("1500")]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC3_FA2_PrecioPujaIncorrecto(string precioInvalido)
+        public void UC3_8_9_10_FA2_PrecioPujaIncorrecto(string precioInvalido)
         {
             // Arrange
             InitialStepsForSubastarLibros();
@@ -223,7 +222,7 @@ namespace AppForSEII.UIT.UC_Subastar
         [InlineData("Peter", "Jackson", "666555444", "-- Selecciona un método de pago --", "", "Error: Debes seleccionar un método de pago válido (Visa, PayPal o GooglePay).")]
         [InlineData("Peter", "Jackson", "666555444", "Visa", "", "Error: Debes introducir el número de tarjeta para pagar con Visa.")]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC3_FA5_CamposObligatoriosVacios(
+        public void UC3_13_14_15_16_17_FA5_CamposObligatoriosVacios(
             string nombre, string apellidos, string telefono,
             string metodoPago, string datoPago, string expectedError)
         {
@@ -246,7 +245,7 @@ namespace AppForSEII.UIT.UC_Subastar
         // Flujo Alternativo 6: modificar los libros y conservar los datos introducidos antes de confirmar
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC3_FA6_ModificarDatosAntesDeConfirmar()
+        public void UC3_18_FA6_ModificarDatosAntesDeConfirmar()
         {
             // Arrange
             InitialStepsForSubastarLibros();
