@@ -15,10 +15,9 @@ namespace AppForSEII.UIT.Shared
 
         private bool _pipeline = false;
 
-        //establish which browser you would like to use
+        
         private string _browser = "Chrome";
-        //private string _browser = "Firefox";
-        //private string _browser = "Edge";
+   
 
         protected IWebDriver _driver;
         protected readonly ITestOutputHelper _output;
@@ -26,14 +25,14 @@ namespace AppForSEII.UIT.Shared
 
         public string _URI {
             get {
-                //set url of your web page 
-                return "https://localhost:7081/";
+                
+                return "http://localhost:5174/";
             }
         }
 
         public UC_UIT(ITestOutputHelper output) {
 
-            //it initializes where the errors will be shown
+            
             _output = output;
 
             switch (_browser) {
@@ -44,14 +43,11 @@ namespace AppForSEII.UIT.Shared
                     _driver=SetUp_EdgeFor4UIT();
                     break;
                 default:
-                    //by default Chrome will be used
+                   
                     _driver=SetUp_Chrome4UIT();
                     break;
             }
-            //Added to make _Driver wait when an element is not found.
-            //It will wait for a maximum of 50 seconds.
-
-            //maximize the window browser
+         
             _driver.Manage().Window.Maximize();
         }
 
@@ -64,8 +60,7 @@ namespace AppForSEII.UIT.Shared
         protected void Perform_login(string email, string password) {
             _driver.Navigate()
                     .GoToUrl(_URI + "Account/Login");
-            // _driver.FindElement(By.Id("Input_Email"))
-            //     .SendKeys("elena.navarro@uclm.es");
+            
             _driver.FindElement(By.Name("Input.Email"))
                 .SendKeys(email);
 
@@ -82,7 +77,7 @@ namespace AppForSEII.UIT.Shared
                 PageLoadStrategy = PageLoadStrategy.Normal,
                 AcceptInsecureCertificates = true
             };
-            //For pipelines use this option for hiding the browser
+            
             if (_pipeline) optionsc.AddArgument("--headless");
 
             return new ChromeDriver(optionsc);
@@ -94,7 +89,7 @@ namespace AppForSEII.UIT.Shared
                 PageLoadStrategy = PageLoadStrategy.Normal,
                 AcceptInsecureCertificates = true
             };
-            //For pipelines use this option for hiding the browser
+           
             if (_pipeline) optionsff.AddArgument("--headless");
 
             return new FirefoxDriver(optionsff);
@@ -108,7 +103,7 @@ namespace AppForSEII.UIT.Shared
                 AcceptInsecureCertificates = true
             };
 
-            //For pipelines use this option for hiding the browser
+            
             if (_pipeline) optionsEdge.AddArgument("--headless");
 
             return new EdgeDriver(optionsEdge);

@@ -125,8 +125,7 @@ namespace AppForSEII.UIT.Shared
                     var el = _driver.FindElement(IdElement);
                     return (el.Displayed && el.Enabled)? el : null;
                 }
-                catch (NoSuchElementException)
-                {
+                catch (Exception ex) when (ex is NoSuchElementException || ex is StaleElementReferenceException){
                     // Si el elemento aún no se ha creado en el DOM, devolvemos null para que siga intentando
                     return null; 
                 }
@@ -145,7 +144,7 @@ namespace AppForSEII.UIT.Shared
                     var el = _driver.FindElement(IdElement);
                     return el.Displayed ? el : null;
                 }
-                catch (NoSuchElementException)
+                catch (Exception ex) when (ex is NoSuchElementException || ex is StaleElementReferenceException)
                 {
                     // Si el elemento aún no se ha creado en el DOM, devolvemos null para que siga intentando
                     return null; 
