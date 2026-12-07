@@ -34,7 +34,7 @@ namespace AppForSEII.UIT.CU_ComprarLibros
 
         private void InitialStepsForComprarLibros_UIT()
         {
-           Precondition_perform_login();
+            Precondition_perform_login();
             listLibros.WaitForBeingVisible(By.CssSelector("a[href='Account/Manage']"));
             listLibros.WaitForBeingClickable(By.Id("MenuComprar"));
             _driver.FindElement(By.Id("MenuComprar")).Click();
@@ -93,7 +93,7 @@ namespace AppForSEII.UIT.CU_ComprarLibros
 
         [Fact(Skip = "Primero ejecuta dbo.Libros.Stock0.sql para poner el stock a 0 y luego restaura con dbo.Libros.Stock10.sql")]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC1_AF0_LibrosNotAvailable()
+        public void UC1_4_AF0_LibrosNotAvailable()
         {
             // Arrange
             var expectedMessage = "No se encontraron libros disponibles.";
@@ -112,7 +112,7 @@ namespace AppForSEII.UIT.CU_ComprarLibros
         [InlineData(libroTitulo1, libroGenero1, libroEditorial1, libroPrecio1, "", "16")]
         [InlineData(libroTitulo2, libroGenero2, libroEditorial2, libroPrecio2, "Ciencia Ficción", "25")]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC1_AF1_FilteringByGenreAndPrice(
+        public void UC1_5_6_7_AF1_FilteringByGenreAndPrice(
             string titulo,
             string genero,
             string editorial,
@@ -136,7 +136,7 @@ namespace AppForSEII.UIT.CU_ComprarLibros
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC1_AF2_ComprarButtonDisabledWhenCartIsEmpty()
+        public void UC1_8_AF2_ComprarButtonDisabledWhenCartIsEmpty()
         {
             // Act
             InitialStepsForComprarLibros_UIT();
@@ -151,7 +151,7 @@ namespace AppForSEII.UIT.CU_ComprarLibros
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC1_AF3_RemoveBookUpdatesTotalPrice()
+        public void UC1_9_AF3_RemoveBookUpdatesTotalPrice()
         {
             // Arrange
             var createCompra = new CreateCompra_PO(_driver, _output);
@@ -183,7 +183,7 @@ namespace AppForSEII.UIT.CU_ComprarLibros
         [InlineData("Peter", "Jackson", "Calle Mayor 12", "600111222", "GooglePay", "", "", "", 2, "El email es obligatorio.")]
         [InlineData("Peter", "Jackson", "Calle Mayor 12", "600111222", "PayPal", "", "", "", 2, "El número de teléfono es obligatorio.")]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC1_AF4_TestingErrorsMandatoryData(
+        public void UC1_10_19_AF4_TestingErrorsMandatoryData(
             string nombre,
             string apellidos,
             string direccion,
@@ -221,7 +221,7 @@ namespace AppForSEII.UIT.CU_ComprarLibros
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC1_AF5_ModifySelectedLibrosPreservesUserInfo()
+        public void UC1_20_AF5_ModifySelectedLibrosPreservesUserInfo()
         {
             // Arrange
             var createCompra = new CreateCompra_PO(_driver, _output);

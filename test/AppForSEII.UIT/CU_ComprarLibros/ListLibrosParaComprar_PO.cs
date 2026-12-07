@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Xunit.Abstractions;
+using OpenQA.Selenium.Support.UI;
 
 namespace AppForSEII.UIT.CU_ComprarLibros
 {
@@ -79,10 +80,9 @@ namespace AppForSEII.UIT.CU_ComprarLibros
             return !_comprarLibrosButton().Enabled;
         }
 
-        public bool CheckMessageErrorNoLibros(string expectedMessage)
+        public bool CheckMessageErrorNoLibros(string expectedError)
         {
-            WaitForBeingVisible(_tableOfLibrosBy);
-            return _driver.PageSource.Contains(expectedMessage);
+            return _driver.PageSource.Contains(expectedError);
         }
     }
 }
