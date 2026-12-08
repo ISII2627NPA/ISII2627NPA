@@ -1,18 +1,26 @@
+@* Define la ruta URL mediante la cual se accede a esta vista de detalle *@
 @page "/subastas/detailsubasta"
 
+@* Espacios de nombres necesarios para los DTOs de la API y la autorización *@
 @using AppForSEII.Web.API
 @using Microsoft.AspNetCore.Authorization
+
+@* Precondición: restringe el acceso únicamente a usuarios autenticados *@
 @attribute [Authorize]
+@* Habilita la interactividad en tiempo real mediante Blazor Server (SignalR) *@
 @rendermode InteractiveServer
 
+@* Inyección de dependencias: cliente para consultar la API y logger para registrar errores *@
 @inject IAppForSEIIAPIClient API
 @inject ILogger<DetailSubasta> logger
 
+@* Título que aparece en la pestaña del navegador *@
 <PageTitle>Detalle de la Subasta</PageTitle>
 
 <div class="container mt-4">
     <h3 class="mb-4">Detalle de la Subasta</h3>
 
+    @* Bloque condicional para mostrar avisos si no se encuentra la subasta o falla la conexión con la API *@
     @if (!string.IsNullOrEmpty(errors))
     {
         <div class="alert alert-warning" role="alert" id="ErrorsShown">
@@ -20,13 +28,16 @@
         </div>
     }
 
+    @* Solo renderiza el resumen y la tabla si la API ha devuelto correctamente los datos de la subasta *@
     @if (subasta != null)
     {
+        @* Tarjeta con los datos generales de la subasta y del cliente *@
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-primary text-white">
                 <h5 class="mb-0">Resumen de la Subasta #@subasta.Id</h5>
             </div>
             <div class="card-body">
+                @* Tabla sin bordes con la información básica del cliente, la fecha y el número total de libros *@
                 <table class="table table-borderless table-sm mb-0">
                     <tr>
                         <th style="width: 25%;">Nombre del cliente</th>
@@ -42,10 +53,12 @@
                     </tr>
                     <tr>
                         <th>Fecha de la subasta</th>
+                        @* Formatea la fecha de la subasta en formato día/mes/año *@
                         <td id="FechaSubasta">@subasta.FechaSubasta.ToString("dd/MM/yyyy")</td>
                     </tr>
                     <tr>
                         <th>Libros subastados</th>
+                        @* Muestra la cantidad de libros incluidos en la subasta (0 si la colección fuese nula) *@
                         <td id="ItemsCount">@(subasta.SubastaItems?.Count ?? 0)</td>
                     </tr>
                 </table>
@@ -54,6 +67,7 @@
 
         <h4 class="mb-3">Libros en la Subasta</h4>
 
+        @* Tabla con el desglose de cada libro subastado y su puja *@
         <table class="table table-striped table-hover" id="LibrosSubastados">
             <thead class="table-dark">
                 <tr>
@@ -65,10 +79,12 @@
                 </tr>
             </thead>
             <tbody>
+                @* Recorre los libros asociados a la subasta si la lista no es nula *@
                 @if (subasta.SubastaItems != null)
                 {
                     @foreach (var item in subasta.SubastaItems)
                     {
+                        @* Genera una fila identificada por el LibroId con los datos y el precio formateado con 2 decimales *@
                         <tr id="SubastaItem_@item.LibroId">
                             <td>@item.Titulo</td>
                             <td>@item.Autor</td>
@@ -82,6 +98,7 @@
             <tfoot class="table-light">
                 <tr>
                     <th scope="row" colspan="4" class="text-end">Precio Total</th>
+                    @* Muestra el precio total de la subasta devuelto por la API con 2 decimales *@
                     <td id="TotalPrice" class="text-end fw-bold">
                         @subasta.PrecioTotal.ToString("0.00") €
                     </td>
@@ -92,33 +109,41 @@
 </div>
 
 @code {
+    // Recibe automáticamente el parámetro SubastaID desde la query string de la URL (ej. ?SubastaID=5)
     [Parameter]
     [SupplyParameterFromQuery]
     public int SubastaID { get; set; }
 
+    // Almacena el DTO con los detalles de la subasta obtenidos de la API (nullable hasta que cargue)
     private SubastaDetailDTO? subasta;
+    // Almacena el mensaje de error a mostrar si falla la consulta o no existe la subasta
     private string errors = "";
 
+    // Ciclo de vida: al cargar el componente, solicita a la API el detalle de la subasta indicada por SubastaID
     protected override async Task OnInitializedAsync()
     {
         try
         {
+            // Realiza la petición GET a la API y limpia posibles errores previos
             subasta = await API.GetDetailsForSubastasAsync(SubastaID);
             errors = "";
         }
         catch (ApiException ex)
         {
+            // Captura errores devueltos por la API (por ejemplo, 404 Not Found si el ID no existe)
             logger.LogError($"{DateTime.Now} Error: {ex}");
             errors = $"Error: No existe una subasta con id={SubastaID}";
             subasta = null;
         }
         catch (Exception ex)
         {
+            // Captura errores inesperados o de red (por ejemplo, si el servidor de la API no responde)
             logger.LogError($"{DateTime.Now} Error: {ex}");
             errors = "Error al conectar con la API para obtener los detalles de la subasta.";
             subasta = null;
         }
 
+        // Comprobación de respaldo: si la API devolvió null sin lanzar excepción, muestra el error de inexistencia
         if (subasta == null && string.IsNullOrEmpty(errors))
         {
             errors = $"Error: No existe una subasta con id={SubastaID}";

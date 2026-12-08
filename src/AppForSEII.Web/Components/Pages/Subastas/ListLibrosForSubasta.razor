@@ -1,8 +1,16 @@
+@* Define la ruta URL mediante la cual se accede a la vista de selección de libros para subasta *@
 @page "/subastas/listlibrosforsubasta"
+
+@* Espacios de nombres necesarios para los DTOs de la API y el control de autorización *@
 @using AppForSEII.Web.API
 @using Microsoft.AspNetCore.Authorization
+
+@* Precondición: exige que el usuario esté autenticado para poder acceder a esta pantalla *@
 @attribute [Authorize]
+@* Habilita la interactividad en tiempo real mediante Blazor Server (SignalR) *@
 @rendermode InteractiveServer
+
+@* Inyección de dependencias: navegación entre vistas, estado compartido de la subasta y cliente de la API *@
 @inject NavigationManager navigation
 @inject SubastaStateContainer subastaState
 @inject IAppForSEIIAPIClient API 
@@ -12,19 +20,24 @@
     <h3 class="mb-4">Seleccionar Libros para Subastar</h3>
 
     <!-- 2. FILA DE FILTROS (Flujo Alternativo 1) -->
+    @* Permite al cliente filtrar el catálogo por título y/o editorial *@
     <div class="row mb-4">
         <div class="col-md-5">
+            @* Campo de texto enlazado en doble sentido (@bind) con la variable filtroTitulo *@
             <input id="inputTitulo" class="form-control" placeholder="Filtrar por título..." @bind="filtroTitulo" />
         </div>
         <div class="col-md-5">
+            @* Campo de texto enlazado en doble sentido (@bind) con la variable filtroEditorial *@
             <input id="inputEditorial" class="form-control" placeholder="Filtrar por editorial..." @bind="filtroEditorial" />
         </div>
         <div class="col-md-2">
+            @* Ejecuta el método BuscarLibros al hacer clic para consultar la API con los filtros actuales *@
             <button id="buttonBuscar" class="btn btn-secondary w-100" @onclick="BuscarLibros">Buscar</button>
         </div>
     </div>
 
     <!-- Mensaje de aviso si no hay libros (Flujo Alternativo 0) -->
+    @* Muestra una alerta amarilla si no hay stock disponible, no hay coincidencias o falla la API *@
     @if (mensajeError != null)
     {
         <div id="ErrorsShown" class="alert alert-warning">@mensajeError</div>
@@ -46,6 +59,7 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @* Controla los tres posibles estados de la lista: cargando (null), vacía o con resultados *@
                     @if (libros == null)
                     {
                         <tr><td colspan="5">Cargando libros...</td></tr>
@@ -56,6 +70,7 @@
                     }
                     else
                     {
+                        @* Recorre cada libro devuelto por la API y genera una fila con su botón para añadirlo *@
                         @foreach (var libro in libros)
                         {
                             <tr id="LibroData_@libro.Titulo">
@@ -64,6 +79,7 @@
                                 <td>@libro.Editorial</td>
                                 <td>@libro.TipoLibro</td>
                                 <td>
+                                    @* Añade este libro concreto al SubastaStateContainer al hacer clic *@
                                     <button id="libroToSubasta_@libro.Titulo" class="btn btn-sm btn-success" @onclick="() => AddLibro(libro)">Añadir</button>
                                 </td>
                             </tr>
@@ -80,13 +96,16 @@
                     <h5 class="card-title mb-0">Libros seleccionados</h5>
                 </div>
                 
+                @* Lista que muestra en tiempo real los libros guardados en SubastaStateContainer *@
                 <ul id="ListLibrosSeleccionados" class="list-group list-group-flush">
                     @if (!subastaState.Subasta.SubastaItems.Any())
                     {
+                        @* Mensaje informativo cuando el carrito todavía no contiene ningún libro *@
                         <li class="list-group-item text-muted">Aún no has añadido ningún libro.</li>
                     }
                     else
                     {
+                        @* Muestra cada libro seleccionado junto con un botón "X" para eliminarlo del carrito (FA3) *@
                         @foreach (var item in subastaState.Subasta.SubastaItems)
                         {
                             <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -99,11 +118,13 @@
 
                 <div class="card-body">
                     <!-- Flujo Alternativo 4: Aviso si intenta pujar con carrito vacío -->
+                    @* Muestra el mensaje de error si el usuario pulsa "Continuar a Pujar" sin libros seleccionados *@
                     @if (errorCarrito != null)
                     {
                         <div id="ErrorCarrito" class="alert alert-danger p-2 mb-3"><small>@errorCarrito</small></div>
                     }
                     
+                    @* Valida que haya al menos un libro y navega hacia la pantalla de creación de subasta *@
                     <button id="buttonPujar" class="btn btn-primary w-100 fw-bold" @onclick="IrAPujar">Continuar a Pujar</button>
                 </div>
             </div>
@@ -113,24 +134,33 @@
 </div>
 
 @code {
+    // Colección de libros disponibles obtenidos desde la API (null mientras se realiza la primera carga)
     private ICollection<LibroParaSubastarDTO> libros;
+    // Almacena el texto introducido en el filtro de título
     private string filtroTitulo = "";
+    // Almacena el texto introducido en el filtro de editorial
     private string filtroEditorial = "";
+    // Mensaje de aviso para falta de stock, sin coincidencias o error de conexión con la API
     private string mensajeError = null;
+    // Mensaje de error específico cuando el cliente intenta continuar con el carrito vacío
     private string errorCarrito = null;
 
+    // Ciclo de vida: al abrir la vista, carga automáticamente la lista inicial de libros disponibles
     protected override async Task OnInitializedAsync()
     {
         await BuscarLibros();
     }
 
+    // Llama al endpoint GET de la API aplicando los filtros de título y editorial actuales
     private async Task BuscarLibros()
     {
+        // Limpia avisos anteriores antes de ejecutar una nueva búsqueda
         mensajeError = null;
         try
         {
             libros = await API.GetLibrosParaSubastarAsync(filtroTitulo, filtroEditorial);
             
+            // Si la API no devuelve resultados (por falta de stock o por los filtros), activa el aviso del FA0
             if (libros == null || !libros.Any())
             {
                 mensajeError = "No hay stock de libros o no coinciden con los filtros.";
@@ -138,29 +168,35 @@
         }
         catch (Exception ex)
         {
+            // Captura errores de red o fallos de la API para informar al usuario sin romper la vista
             mensajeError = "Error al conectar con la API para obtener los libros.";
         }
     }
 
+    // Añade el libro seleccionado al contenedor de estado compartido y limpia el posible error de carrito vacío
     private void AddLibro(LibroParaSubastarDTO libro)
     {
         subastaState.AddLibroToSubasta(libro);
         errorCarrito = null;
     }
 
+    // Elimina un libro concreto de la lista de seleccionados en el contenedor de estado (Flujo Alternativo 3)
     private void RemoveLibro(SubastaItemDTO item)
     {
         subastaState.RemoveLibroFromSubasta(item);
     }
 
+    // Comprueba que haya al menos un libro en el carrito antes de avanzar a la vista de crear subasta
     private void IrAPujar()
     {
+        // Si no hay libros seleccionados, bloquea la navegación y muestra el error (Flujo Alternativo 4)
         if (!subastaState.Subasta.SubastaItems.Any())
         {
             errorCarrito = "Debes añadir al menos un libro a la lista de pujas.";
             return;
         }
         
+        // Redirige a la vista de confirmación de pujas conservando los libros en SubastaStateContainer
         navigation.NavigateTo("/subastas/createsubasta");
     }
 }
