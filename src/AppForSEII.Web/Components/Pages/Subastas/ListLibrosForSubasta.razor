@@ -14,20 +14,20 @@
     <!-- 2. FILA DE FILTROS (Flujo Alternativo 1) -->
     <div class="row mb-4">
         <div class="col-md-5">
-            <input class="form-control" placeholder="Filtrar por título..." @bind="filtroTitulo" />
+            <input id="inputTitulo" class="form-control" placeholder="Filtrar por título..." @bind="filtroTitulo" />
         </div>
         <div class="col-md-5">
-            <input class="form-control" placeholder="Filtrar por editorial..." @bind="filtroEditorial" />
+            <input id="inputEditorial" class="form-control" placeholder="Filtrar por editorial..." @bind="filtroEditorial" />
         </div>
         <div class="col-md-2">
-            <button class="btn btn-secondary w-100" @onclick="BuscarLibros">Buscar</button>
+            <button id="buttonBuscar" class="btn btn-secondary w-100" @onclick="BuscarLibros">Buscar</button>
         </div>
     </div>
 
     <!-- Mensaje de aviso si no hay libros (Flujo Alternativo 0) -->
     @if (mensajeError != null)
     {
-        <div class="alert alert-warning">@mensajeError</div>
+        <div id="ErrorsShown" class="alert alert-warning">@mensajeError</div>
     }
 
     <!-- 3. FILA PRINCIPAL: Dividida en 8 (Tabla) y 4 (Carrito) -->
@@ -35,7 +35,7 @@
         
         <!-- 3a. COLUMNA IZQUIERDA (Ocupa 8/12) - Lista de Libros -->
         <div class="col-md-8">
-            <table class="table table-hover table-striped">
+            <table id="TableOfLibros" class="table table-hover table-striped">
                 <thead class="table-dark">
                     <tr>
                         <th>Título</th>
@@ -58,13 +58,13 @@
                     {
                         @foreach (var libro in libros)
                         {
-                            <tr>
+                            <tr id="LibroData_@libro.Titulo">
                                 <td>@libro.Titulo</td>
                                 <td>@libro.Autor</td>
                                 <td>@libro.Editorial</td>
                                 <td>@libro.TipoLibro</td>
                                 <td>
-                                    <button class="btn btn-sm btn-success" @onclick="() => AddLibro(libro)">Añadir</button>
+                                    <button id="libroToSubasta_@libro.Titulo" class="btn btn-sm btn-success" @onclick="() => AddLibro(libro)">Añadir</button>
                                 </td>
                             </tr>
                         }
@@ -80,7 +80,7 @@
                     <h5 class="card-title mb-0">Libros seleccionados</h5>
                 </div>
                 
-                <ul class="list-group list-group-flush">
+                <ul id="ListLibrosSeleccionados" class="list-group list-group-flush">
                     @if (!subastaState.Subasta.SubastaItems.Any())
                     {
                         <li class="list-group-item text-muted">Aún no has añadido ningún libro.</li>
@@ -91,7 +91,7 @@
                         {
                             <li class="list-group-item d-flex justify-content-between align-items-center">
                                 @item.Titulo
-                                <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveLibro(item)">X</button>
+                                <button id="removeLibro_@item.Titulo" class="btn btn-sm btn-outline-danger" @onclick="() => RemoveLibro(item)">X</button>
                             </li>
                         }
                     }
@@ -101,10 +101,10 @@
                     <!-- Flujo Alternativo 4: Aviso si intenta pujar con carrito vacío -->
                     @if (errorCarrito != null)
                     {
-                        <div class="alert alert-danger p-2 mb-3"><small>@errorCarrito</small></div>
+                        <div id="ErrorCarrito" class="alert alert-danger p-2 mb-3"><small>@errorCarrito</small></div>
                     }
                     
-                    <button class="btn btn-primary w-100 fw-bold" @onclick="IrAPujar">Continuar a Pujar</button>
+                    <button id="buttonPujar" class="btn btn-primary w-100 fw-bold" @onclick="IrAPujar">Continuar a Pujar</button>
                 </div>
             </div>
         </div>
@@ -113,7 +113,6 @@
 </div>
 
 @code {
-    // Fíjate que aquí ya usamos el DTO correcto
     private ICollection<LibroParaSubastarDTO> libros;
     private string filtroTitulo = "";
     private string filtroEditorial = "";
@@ -130,7 +129,6 @@
         mensajeError = null;
         try
         {
-            // Ajusta el nombre de este método ('GetLibrosAsync') al que haya generado tu NSwag en el cliente
             libros = await API.GetLibrosParaSubastarAsync(filtroTitulo, filtroEditorial);
             
             if (libros == null || !libros.Any())
@@ -147,7 +145,7 @@
     private void AddLibro(LibroParaSubastarDTO libro)
     {
         subastaState.AddLibroToSubasta(libro);
-        errorCarrito = null; // Si añade un libro, quitamos el error del carrito si lo hubiera
+        errorCarrito = null;
     }
 
     private void RemoveLibro(SubastaItemDTO item)
@@ -157,14 +155,12 @@
 
     private void IrAPujar()
     {
-        // Flujo Alternativo 4: Validar que haya libros seleccionados
         if (!subastaState.Subasta.SubastaItems.Any())
         {
             errorCarrito = "Debes añadir al menos un libro a la lista de pujas.";
             return;
         }
         
-        // Vamos a la siguiente pantalla (que crearás más adelante)
         navigation.NavigateTo("/subastas/createsubasta");
     }
 }

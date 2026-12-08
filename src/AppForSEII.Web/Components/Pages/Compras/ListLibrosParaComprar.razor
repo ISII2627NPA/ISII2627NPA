@@ -137,6 +137,9 @@
                     @* Botón para pasar al paso 5 (CreateCompra). NOTA EXAMEN (AF2): recuerda añadir disabled="@(!carrito.CompraItems.Any())" para deshabilitarlo cuando el carrito esté vacío *@
                     <button class="btn btn-primary w-100 fw-bold" id="comprarLibrosButton"
                             @onclick="ComprarLibros">Continuar a Comprar</button>
+
+                    <button class="btn btn-primary w-100 fw-bold" id="comprarLibrosButton" disabled="@(!carrito.CompraItems.Any())" @onclick="ComprarLibros">Continuar a Comprar</button>
+
                 </div>
             </div>
         </div>

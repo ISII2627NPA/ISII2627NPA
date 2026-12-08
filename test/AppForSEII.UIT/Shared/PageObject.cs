@@ -114,66 +114,55 @@ namespace AppForSEII.UIT.Shared
 
 
 
-        public void WaitForBeingClickable(By IdElement)
+      public void WaitForBeingClickable(By IdElement)
         {
-            //used whenever the webelement needs a delay for being clickable
             var wait = new WebDriverWait(_driver, new TimeSpan(0, 0, 30));
-            IWebElement visibleElement = wait.Until(d => 
+            IWebElement visibleElement = wait.Until(d =>
             {
                 try
                 {
                     var el = _driver.FindElement(IdElement);
-                    return (el.Displayed && el.Enabled)? el : null;
+                    return (el.Displayed && el.Enabled) ? el : null;
                 }
-                catch (NoSuchElementException)
+                catch (Exception ex) when (ex is NoSuchElementException || ex is StaleElementReferenceException)
                 {
-                    // Si el elemento aún no se ha creado en el DOM, devolvemos null para que siga intentando
-                    return null; 
+                    return null;
                 }
             });
-
         }
 
-        public void WaitForBeingVisible(By IdElement)
+       public void WaitForBeingVisible(By IdElement)
         {
-            //used whenever the webelement needs a delay for being clickable
             var wait = new WebDriverWait(_driver, new TimeSpan(0, 0, 30));
-            IWebElement visibleElement = wait.Until(d => 
+            IWebElement visibleElement = wait.Until(d =>
             {
                 try
                 {
                     var el = _driver.FindElement(IdElement);
                     return el.Displayed ? el : null;
                 }
-                catch (NoSuchElementException)
+                catch (Exception ex) when (ex is NoSuchElementException || ex is StaleElementReferenceException)
                 {
-                    // Si el elemento aún no se ha creado en el DOM, devolvemos null para que siga intentando
-                    return null; 
+                    return null;
                 }
             });
-
-
         }
 
-
-        public void WaitForTextToBePresentInElement(By IdElement, string expectedText)
+       public void WaitForTextToBePresentInElement(By IdElement, string expectedText)
         {
-            //used whenever the webelement needs a delay for being clickable
             var wait = new WebDriverWait(_driver, new TimeSpan(0, 0, 30));
-            IWebElement visibleElement = wait.Until(d => 
+            IWebElement visibleElement = wait.Until(d =>
             {
                 try
                 {
                     var el = _driver.FindElement(IdElement);
-                    return (el.Displayed && el.Text!=expectedText)? el : null;
+                    return (el.Displayed && el.Text != expectedText) ? el : null;
                 }
-                catch (NoSuchElementException)
+                catch (Exception ex) when (ex is NoSuchElementException || ex is StaleElementReferenceException)
                 {
-                    // Si el elemento aún no se ha creado en el DOM, devolvemos null para que siga intentando
-                    return null; 
+                    return null;
                 }
             });
- 
         }
 
 
