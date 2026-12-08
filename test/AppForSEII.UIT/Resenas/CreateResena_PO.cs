@@ -75,6 +75,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             {
                 descEl.SendKeys(descripcion);
                 descEl.SendKeys(Keys.Tab);
+                System.Threading.Thread.Sleep(500);
             }
         }
 
@@ -106,7 +107,15 @@ namespace AppForSEII.UIT.CU_ResenarLibros
 
         public bool CheckValidationError(string expectedError)
         {
-            return _driver.PageSource.Contains(expectedError);
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(5));
+            try
+            {
+                return wait.Until(d => d.PageSource.Contains(expectedError));
+            }
+            catch (WebDriverTimeoutException)
+            {
+                return false;
+            }
         }
 
         public bool CheckResenaInfoPreserved(

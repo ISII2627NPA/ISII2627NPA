@@ -1,7 +1,5 @@
 using AppForSEII.UIT.Shared;
 using OpenQA.Selenium;
-using OpenQA.Selenium.Support.UI;
-using System;
 using System.Collections.Generic;
 using Xunit.Abstractions;
 
@@ -65,19 +63,9 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             return CheckBodyTable(expectedLibros, _tableOfLibrosBy);
         }
 
-        public bool CheckLibroEnCarrito(string titulo)
-        {
-            return _driver.PageSource.Contains(titulo);
-        }
-
         public bool CheckHacerResenaNotVisible()
         {
             return _driver.FindElements(By.XPath("//button[contains(text(),'Hacer reseña')]")).Count == 0;
-        }
-
-        public bool CheckMessageErrorNoLibros(string expectedMessage)
-        {
-            return _driver.PageSource.Contains(expectedMessage);
         }
     }
 }
