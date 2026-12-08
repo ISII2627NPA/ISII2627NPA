@@ -1,22 +1,30 @@
+@* Define la ruta URL mediante la cual se accede a esta vista *@
 @page "/subastas/createsubasta"
 
+@* Espacios de nombres necesarios para los DTOs de la API, validaciones y autenticación *@
 @using AppForSEII.Web.API
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
+
+@* Precondición: restringe el acceso únicamente a usuarios autenticados *@
 @attribute [Authorize]
+@* Habilita la interactividad en tiempo real mediante Blazor Server (SignalR) *@
 @rendermode InteractiveServer
 
+@* Inyección de dependencias: cliente de la API, estado compartido de la subasta, navegación y logger *@
 @inject IAppForSEIIAPIClient API
 @inject SubastaStateContainer SubastaState
 @inject NavigationManager Navigation
 @inject ILogger<CreateSubasta> logger
 
+@* Título que aparece en la pestaña del navegador *@
 <PageTitle>Crear Subasta</PageTitle>
 
 <div class="container mt-4">
     <h3 class="mb-4">Confirmar Pujas de Subasta</h3>
 
+    @* Bloque condicional para mostrar mensajes de error personalizados o devueltos por la API *@
     @if (!string.IsNullOrEmpty(messageError))
     {
         <div class="alert alert-danger" role="alert" id="ErrorsShown">
@@ -24,16 +32,21 @@
         </div>
     }
 
+    @* Formulario enlazado al modelo 'subasta'. Solo ejecuta SubmitSubasta si las DataAnnotations son válidas *@
     <EditForm Model="subasta" OnValidSubmit="SubmitSubasta">
+        @* Activa la validación automática basada en los atributos [Required], [StringLength], etc. del DTO *@
         <DataAnnotationsValidator />
+        @* Muestra un resumen agrupado con todos los errores de validación del formulario *@
         <ValidationSummary class="text-danger mb-3" />
 
+        @* Tarjeta con los datos personales del cliente y el método de pago *@
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-primary text-white">
                 <h5 class="mb-0">Datos del Cliente y Pago</h5>
             </div>
             <div class="card-body">
                 <div class="row g-3">
+                    @* Campo obligatorio: Nombre del cliente *@
                     <div class="col-md-4">
                         <div class="form-floating">
                             <InputText @bind-Value="subasta.Nombre" class="form-control" id="Nombre" placeholder=" " />
@@ -42,6 +55,7 @@
                         <ValidationMessage For="() => subasta.Nombre" class="text-danger" />
                     </div>
 
+                    @* Campo obligatorio: Apellidos del cliente *@
                     <div class="col-md-4">
                         <div class="form-floating">
                             <InputText @bind-Value="subasta.Apellidos" class="form-control" id="Apellidos" placeholder=" " />
@@ -50,6 +64,7 @@
                         <ValidationMessage For="() => subasta.Apellidos" class="text-danger" />
                     </div>
 
+                    @* Campo obligatorio: Teléfono del cliente *@
                     <div class="col-md-4">
                         <div class="form-floating">
                             <InputText @bind-Value="subasta.Telefono" class="form-control" id="Telefono" placeholder=" " />
@@ -58,6 +73,7 @@
                         <ValidationMessage For="() => subasta.Telefono" class="text-danger" />
                     </div>
 
+                    @* Desplegable obligatorio para elegir el método de pago (los valores numéricos coinciden con los IDs/enum del backend) *@
                     <div class="col-md-4">
                         <div class="form-floating">
                             <InputSelect class="form-select" @bind-Value="subasta.MetodoPago" id="MetodoPago">
@@ -71,8 +87,10 @@
                         <ValidationMessage For="() => subasta.MetodoPago" class="text-danger" />
                     </div>
 
+                    @* Renderizado condicional de campos específicos según el método de pago seleccionado *@
                     @if (subasta.MetodoPago == 1)
                     {
+                        @* Campos específicos para Visa: número de tarjeta (máx. 16 dígitos) y fecha de caducidad *@
                         <div class="col-md-4">
                             <div class="form-floating">
                                 <InputText @bind-Value="numeroTarjeta" class="form-control" id="NumeroTarjeta" placeholder=" " maxlength="16" />
@@ -89,6 +107,7 @@
                     }
                     else if (subasta.MetodoPago == 4)
                     {
+                        @* Campo específico para PayPal: teléfono asociado *@
                         <div class="col-md-4">
                             <div class="form-floating">
                                 <InputText @bind-Value="numeroTelefonoPayPal" class="form-control" id="NumeroTelefonoPayPal" placeholder=" " />
@@ -98,6 +117,7 @@
                     }
                     else if (subasta.MetodoPago == 7)
                     {
+                        @* Campo específico para GooglePay: correo electrónico asociado *@
                         <div class="col-md-4">
                             <div class="form-floating">
                                 <InputText @bind-Value="emailGooglePay" type="email" class="form-control" id="EmailGooglePay" placeholder=" " />
@@ -109,6 +129,7 @@
             </div>
         </div>
 
+        @* Cabecera de la tabla y botón para volver al listado a añadir/quitar libros sin perder los datos del formulario *@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4 class="mb-0">Libros seleccionados para pujar</h4>
             <button class="btn btn-outline-secondary" type="button" @onclick="ModifySubastaItems" id="ModifyLibros">
@@ -116,6 +137,7 @@
             </button>
         </div>
 
+        @* Comprueba si la lista de libros está vacía; si lo está muestra un aviso, si no muestra la tabla de pujas *@
         @if (subasta.SubastaItems == null || !subasta.SubastaItems.Any())
         {
             <div class="alert alert-warning">
@@ -137,6 +159,7 @@
                         </tr>
                     </thead>
                     <tbody>
+                        @* Recorre cada libro añadido al contenedor de estado y genera una fila editable *@
                         @foreach (var item in subasta.SubastaItems)
                         {
                             <tr id="LibroData_@item.LibroId">
@@ -144,18 +167,21 @@
                                 <td>@item.Autor</td>
                                 <td>@item.Editorial</td>
                                 <td>
+                                    @* Input numérico enlazado al precio de puja del libro; permite decimales de 0.01 *@
                                     <InputNumber @bind-Value="item.PrecioPuja"
                                                  class="form-control"
                                                  step="0.01"
                                                  id="@($"precioPuja_{item.LibroId}")" />
                                 </td>
                                 <td>
+                                    @* Input de texto enlazado a la descripción opcional del libro *@
                                     <InputText @bind-Value="item.Descripcion"
                                                class="form-control"
                                                placeholder="Opcional (20-100 caracteres)"
                                                id="@($"descripcion_{item.LibroId}")" />
                                 </td>
                                 <td>
+                                    @* Botón para eliminar este libro concreto de la lista de pujas *@
                                     <button type="button"
                                             class="btn btn-sm btn-outline-danger"
                                             @onclick="() => RemoveItem(item)"
@@ -169,6 +195,7 @@
                     <tfoot class="table-light">
                         <tr>
                             <th colspan="3" class="text-end">Precio Total:</th>
+                            @* Muestra el sumatorio actualizado dinámicamente de todas las pujas con 2 decimales *@
                             <td id="TotalPrice" class="fw-bold">@TotalPrice.ToString("0.00") €</td>
                             <td colspan="2"></td>
                         </tr>
@@ -177,6 +204,7 @@
             </div>
         }
 
+        @* Botón de envío del formulario: se deshabilita mientras se está enviando o si no hay ningún libro seleccionado *@
         <div class="d-flex justify-content-end">
             <button class="btn btn-success btn-lg"
                     type="submit"
@@ -189,22 +217,28 @@
 </div>
 
 @code {
+    // Recibe el estado de autenticación actual en cascada desde el componente raíz de la aplicación
     [CascadingParameter]
     private Task<AuthenticationState>? authenticationState { get; set; }
 
+    // Propiedad de acceso directo al DTO almacenado en SubastaStateContainer (mantiene los datos entre navegaciones)
     private SubastaForCreateDTO subasta => SubastaState.Subasta;
 
+    // Propiedad calculada que suma el PrecioPuja de todos los libros seleccionados (devuelve 0 si la lista es nula)
     private double TotalPrice => subasta.SubastaItems?.Sum(i => i.PrecioPuja) ?? 0;
 
+    // Controla si hay una petición en curso para evitar envíos duplicados
     private bool isSubmitting = false;
+    // Almacena el mensaje de error que se muestra en la alerta superior
     private string messageError = "";
 
-    // Atributos específicos de cada método de pago
+    // Atributos específicos de cada método de pago (solo se usan para validación en cliente en esta vista)
     private string numeroTarjeta = "";
     private DateTime? fechaCaducidad = null;
     private string numeroTelefonoPayPal = "";
     private string emailGooglePay = "";
 
+    // Ciclo de vida: al inicializar el componente, recupera el nombre del usuario logueado y lo asigna al DTO
     protected override async Task OnInitializedAsync()
     {
         if (authenticationState is not null)
@@ -219,23 +253,28 @@
         }
     }
 
+    // Navega de vuelta a la pantalla de selección de libros conservando el estado en SubastaStateContainer
     private void ModifySubastaItems()
     {
         Navigation.NavigateTo("/subastas/listlibrosforsubasta");
     }
 
+    // Elimina un libro de la lista de pujas a través del contenedor de estado
     private void RemoveItem(SubastaItemDTO item)
     {
         SubastaState.RemoveLibroFromSubasta(item);
     }
 
+    // Se ejecuta al pulsar "Confirmar Pujas" cuando las DataAnnotations del modelo son válidas
     private async Task SubmitSubasta()
     {
+        // Limpia cualquier error anterior antes de revalidar
         messageError = "";
 
         // Validar método de pago obligatorio y sus atributos específicos
         if (subasta.MetodoPago == 1)
         {
+            // Comprueba que Visa tenga número de tarjeta y una fecha de caducidad válida (no pasada)
             if (string.IsNullOrWhiteSpace(numeroTarjeta))
             {
                 messageError = "Error: Debes introducir el número de tarjeta para pagar con Visa.";
@@ -254,6 +293,7 @@
         }
         else if (subasta.MetodoPago == 4)
         {
+            // Comprueba que PayPal tenga teléfono informado
             if (string.IsNullOrWhiteSpace(numeroTelefonoPayPal))
             {
                 messageError = "Error: Debes introducir el número de teléfono asociado a PayPal.";
@@ -262,6 +302,7 @@
         }
         else if (subasta.MetodoPago == 7)
         {
+            // Comprueba que GooglePay tenga un email informado y con formato válido
             if (string.IsNullOrWhiteSpace(emailGooglePay) || !new EmailAddressAttribute().IsValid(emailGooglePay))
             {
                 messageError = "Error: Debes introducir un email válido para pagar con GooglePay.";
@@ -270,6 +311,7 @@
         }
         else
         {
+            // Si el valor sigue en 0 u otro no reconocido, bloquea el envío
             messageError = "Error: Debes seleccionar un método de pago válido (Visa, PayPal o GooglePay).";
             return;
         }
@@ -284,12 +326,14 @@
         // Validar precio de puja y descripción opcional en cada libro (Flujo Alternativo 2 y Paso 5)
         foreach (var item in subasta.SubastaItems)
         {
+            // El precio debe estar estrictamente entre 0.01 € y 1000 €
             if (item.PrecioPuja <= 0 || item.PrecioPuja > 1000)
             {
                 messageError = $"Error: El precio de la puja para '{item.Titulo}' debe estar entre 0.01 € y 1000 €.";
                 return;
             }
 
+            // La descripción es opcional, pero si el usuario escribe algo debe tener entre 20 y 100 caracteres
             if (!string.IsNullOrWhiteSpace(item.Descripcion) &&
                 (item.Descripcion.Length < 20 || item.Descripcion.Length > 100))
             {
@@ -298,10 +342,12 @@
             }
         }
 
+        // Bloquea el botón de envío mientras se comunica con la API
         isSubmitting = true;
 
         try
         {
+            // Construye un DTO limpio con los datos del formulario y los ítems listos para enviar al endpoint POST
             var subastaDTO = new SubastaForCreateDTO()
             {
                 UsuarioUserName = subasta.UsuarioUserName,
@@ -322,12 +368,16 @@
                 }).ToList()
             };
 
+            // Llama a la API para crear la subasta en base de datos
             var createdSubasta = await API.CreateSubastaAsync(subastaDTO);
+            // Limpia el estado del carrito/formulario tras crearla con éxito
             SubastaState.ClearSubasta();
+            // Redirige a la vista de detalle pasando el ID de la subasta recién creada por query string
             Navigation.NavigateTo($"/subastas/detailsubasta?SubastaID={createdSubasta.Id}");
         }
         catch (ApiException<ValidationProblemDetails> ex)
         {
+            // Captura errores HTTP 400 con detalles de validación del servidor y concatena todos los mensajes
             logger.LogError(ex, "Error de validación al crear la subasta.");
             if (ex.Result?.Errors != null && ex.Result.Errors.Any())
             {
@@ -340,21 +390,25 @@
         }
         catch (ApiException<string> ex)
         {
+            // Captura errores HTTP con mensaje plano (por ejemplo, HTTP 409 Conflict por falta de stock)
             logger.LogError(ex, "Error de conflicto al crear la subasta.");
             messageError = ex.Result ?? "No se pudo procesar la subasta por un conflicto en el servidor.";
         }
         catch (ApiException ex)
         {
+            // Captura cualquier otro error genérico devuelto por la API (500, 401, etc.)
             logger.LogError(ex, "Error al crear la subasta.");
             messageError = "Error al procesar la subasta. Inténtalo de nuevo más tarde.";
         }
         catch (Exception ex)
         {
+            // Captura errores inesperados o de red (por ejemplo, si el servidor de la API está caído)
             logger.LogError(ex, "Error inesperado al crear la subasta.");
             messageError = "No se pudo conectar con la API para confirmar la subasta.";
         }
         finally
         {
+            // Reactiva el botón de envío ocurra lo que ocurra
             isSubmitting = false;
         }
     }
