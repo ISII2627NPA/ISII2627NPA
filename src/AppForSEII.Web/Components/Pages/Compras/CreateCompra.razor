@@ -1,22 +1,35 @@
+@* Ruta URL de esta pantalla; es a la que navega ListLibrosParaComprar.razor al pulsar "Continuar a Comprar" *@
 @page "/compras/createcompra"
 
+@* Importa los DTOs (CompraForCreateDTO, CompraItemDTO) y el cliente HTTP generado por NSwag *@
 @using AppForSEII.Web.API
+@* Necesario para usar new EmailAddressAttribute().IsValid(...) al validar el email de GooglePay *@
 @using System.ComponentModel.DataAnnotations
+@* Necesario para aplicar el atributo [Authorize] *@
 @using Microsoft.AspNetCore.Authorization
+@* Necesario para recibir Task<AuthenticationState> mediante [CascadingParameter] *@
 @using Microsoft.AspNetCore.Components.Authorization
+@* Precondición del CU1: solo usuarios autenticados pueden entrar en esta página *@
 @attribute [Authorize]
+@* Activa la interactividad en servidor (SignalR) de Blazor para que funcionen eventos y @bind *@
 @rendermode InteractiveServer
 
+@* Inyecta el cliente HTTP para enviar el POST de la compra a AppForSEII.API *@
 @inject IAppForSEIIAPIClient apiservice
+@* Inyecta el contenedor de estado Scoped donde están guardados el carrito y los datos del formulario *@
 @inject CompraStateContainer carritoState
+@* Inyecta el servicio de navegación para volver a /compras/listlibros o avanzar a /compras/detailcompra *@
 @inject NavigationManager Navigation
+@* Inyecta el logger para registrar excepciones de la API en la consola del servidor *@
 @inject ILogger<CreateCompra> logger
 
+@* Título de la pestaña del navegador *@
 <PageTitle>Confirmar Compra</PageTitle>
 
 <div class="container mt-4">
     <h3 class="mb-4">Finalizar Compra</h3>
 
+    @* Bloque de errores de negocio o de servidor; id="ErrorsShown" es el localizador que busca CreateCompra_PO *@
     @if (!string.IsNullOrEmpty(messageError))
     {
         <div class="alert alert-danger" role="alert" id="ErrorsShown">
@@ -24,8 +37,11 @@
         </div>
     }
 
+    @* Formulario Blazor ligado al modelo 'compra'; OnValidSubmit solo se dispara si las DataAnnotations del DTO son válidas *@
     <EditForm Model="compra" OnValidSubmit="ConfirmarCompra">
+        @* Habilita la validación automática de los atributos [Required], [StringLength], etc. de CompraForCreateDTO *@
         <DataAnnotationsValidator />
+        @* Muestra en un cuadro rojo todos los mensajes de error detectados por DataAnnotationsValidator *@
         <ValidationSummary class="alert alert-danger" />
 
         <div class="card shadow-sm mb-4">
@@ -34,8 +50,10 @@
             </div>
             <div class="card-body">
                 <div class="row g-3">
+                    @* Campos obligatorios del cliente con etiquetas flotantes de Bootstrap (form-floating) *@
                     <div class="col-md-6">
                         <div class="form-floating">
+                            @* InputText de Blazor con two-way binding directo a la propiedad del StateContainer *@
                             <InputText @bind-Value="compra.Nombre" class="form-control" id="Nombre" placeholder=" " />
                             <label for="Nombre">Nombre *</label>
                         </div>
@@ -63,9 +81,12 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-floating">
+                            @* Desplegable enlazado a MetodoPagoId; @bind-Value:after limpia errores previos al cambiar de opción *@
                             <InputSelect class="form-select" @bind-Value="compra.MetodoPagoId"
                                          @bind-Value:after="OnMetodoPagoChanged" id="MetodoPago">
+                                @* Valor 0 actúa como opción neutra sin seleccionar (dispara error en ConfirmarCompra) *@
                                 <option value="0">Selecciona un método de pago</option>
+                                @* Los valores 1, 7 y 4 coinciden con los IDs de Visa, GooglePay y PayPal en SeedData *@
                                 <option value="1">Visa</option>
                                 <option value="7">GooglePay</option>
                                 <option value="4">PayPal</option>
@@ -75,6 +96,7 @@
                     </div>
                     <div class="col-md-6">
                         <div class="form-floating">
+                            @* Campo opcional; @bind-Value:after convierte cadena vacía en null para no romper la validación de 5-10 caracteres *@
                             <InputText @bind-Value="compra.CodigoDescuento"
                                        @bind-Value:after="NormalizarCodigoDescuento" class="form-control" id="CodigoDescuento"
                                        placeholder=" " />
@@ -82,8 +104,10 @@
                         </div>
                     </div>
 
+                    @* Renderizado condicional de campos específicos según el método de pago elegido *@
                     @if (compra.MetodoPagoId == 1)
                     {
+                        @* Campos exclusivos para Visa *@
                         <div class="col-md-6">
                             <div class="form-floating">
                                 <InputText @bind-Value="numeroTarjeta" class="form-control" id="NumeroTarjeta"
@@ -93,6 +117,7 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-floating">
+                                @* InputDate enlaza con DateTime? y pinta el selector de fecha nativo del navegador *@
                                 <InputDate @bind-Value="fechaCaducidad" class="form-control" id="FechaCaducidad" />
                                 <label for="FechaCaducidad">Fecha de caducidad *</label>
                             </div>
@@ -100,6 +125,7 @@
                     }
                     else if (compra.MetodoPagoId == 7)
                     {
+                        @* Campo exclusivo para GooglePay *@
                         <div class="col-md-12">
                             <div class="form-floating">
                                 <InputText @bind-Value="emailGooglePay" class="form-control" id="EmailGooglePay"
@@ -110,6 +136,7 @@
                     }
                     else if (compra.MetodoPagoId == 4)
                     {
+                        @* Campo exclusivo para PayPal *@
                         <div class="col-md-12">
                             <div class="form-floating">
                                 <InputText @bind-Value="telefonoPayPal" class="form-control" id="TelefonoPayPal"
@@ -122,23 +149,29 @@
             </div>
         </div>
 
+        @* Cabecera de la sección de libros: muestra el precio total y los botones de acción *@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4 class="mb-0">Libros Seleccionados</h4>
             <div>
                 <span class="me-3 fs-5">
+                    @* id="TotalPrice" permite a CreateCompra_PO verificar el total actualizado (AF3) *@
                     <b>Precio Total:</b> <span id="TotalPrice">@compra.PrecioTotal.ToString("0.00") €</span>
                 </span>
+                @* type="button" es CLAVE dentro de un EditForm para que NO envíe el formulario; solo navega atrás (AF5) *@
                 <button class="btn btn-outline-primary me-2" type="button" @onclick="ModifyCompraItems"
                         id="ModifyLibros">
                     Modificar libros
                 </button>
+                @* type="submit" dispara la validación de EditForm; se deshabilita si no hay libros o si ya se está enviando *@
                 <button class="btn btn-primary" type="submit" id="Submit"
                         disabled="@(!compra.CompraItems.Any() || isSubmitting)">
+                    @* Cambia el texto mientras dura la llamada asíncrona a la API *@
                     @(isSubmitting ? "Procesando..." : "Confirmar compra")
                 </button>
             </div>
         </div>
 
+        @* Si el usuario elimina todos los libros desde aquí, muestra aviso amarillo en lugar de una tabla vacía *@
         @if (!compra.CompraItems.Any())
         {
             <div class="alert alert-warning" id="EmptyCartMessage">
@@ -148,6 +181,7 @@
         else
         {
             <div class="table-responsive">
+                @* id="TableOfCompraItems" es el localizador que usa CreateCompra_PO.CheckListOfCompraItems *@
                 <table class="table table-striped table-hover align-middle" id="TableOfCompraItems">
                     <thead class="table-dark">
                         <tr>
@@ -162,17 +196,20 @@
                     <tbody>
                         @foreach (var item in compra.CompraItems)
                         {
+                            @* ID dinámico por título para localizar la fila en las pruebas UIT *@
                             <tr id="LibroData_@item.Titulo">
                                 <td>@item.Titulo</td>
                                 <td>@item.Genero</td>
                                 <td>@item.Editorial</td>
                                 <td class="text-end">@item.PrecioCompra.ToString("0.00") €</td>
                                 <td class="text-center">
+                                    @* InputNumber ligado a item.Cantidad; @bind-Value:after recalcula el PrecioTotal cada vez que cambia *@
                                     <InputNumber @bind-Value="item.Cantidad" @bind-Value:after="RecalcularTotal" min="1"
                                                  class="form-control form-control-sm text-center" style="width: 90px; margin: 0 auto;"
                                                  id="@($"cantidad_{item.LibroId}")" />
                                 </td>
                                 <td class="text-center">
+                                    @* type="button" evita submit; lambda () => RemoveCompraItem(item) pasa el libro concreto a borrar (AF3) *@
                                     <button type="button" class="btn btn-sm btn-outline-danger" id="@($"remove_{item.LibroId}")"
                                             @onclick="() => RemoveCompraItem(item)">
                                         Eliminar
@@ -186,48 +223,58 @@
         }
     </EditForm>
 </div>
-
 @code {
+  // Atajo de solo lectura al objeto Compra guardado en el StateContainer (permite conservar datos entre pantallas)
     private CompraForCreateDTO compra => carritoState.Compra;
 
-    // Campos propios de cada método de pago (solo interfaz)
+    // Variables locales solo de interfaz para los campos propios de cada método de pago (no viajan en CompraForCreateDTO)
     private string numeroTarjeta = "";
     private DateTime? fechaCaducidad;
     private string emailGooglePay = "";
     private string telefonoPayPal = "";
 
+    // Mensaje de error manual o de servidor mostrado en #ErrorsShown
     private string messageError = "";
+    // Bandera para deshabilitar el botón Submit durante el POST y evitar compras duplicadas
     private bool isSubmitting = false;
 
+    // Parámetro en cascada proporcionado por Blazor Identity para conocer qué usuario ha iniciado sesión
     [CascadingParameter]
     private Task<AuthenticationState>? authenticationState { get; set; }
 
+    // Ciclo de vida: al cargar la vista recupera el nombre del usuario autenticado y calcula el total inicial
     protected override async Task OnInitializedAsync()
     {
         if (authenticationState is not null)
         {
+            // Espera a resolver el estado de autenticación actual
             var authState = await authenticationState;
             var user = authState?.User;
 
+            // Si el usuario está autenticado, guarda su UserName (email) en el DTO de la compra
             if (user?.Identity is not null && user.Identity.IsAuthenticated)
             {
                 compra.UsuarioUserName = user.Identity.Name ?? "";
             }
         }
 
+        // Asegura que PrecioTotal refleje las cantidades actuales al entrar a la vista
         RecalcularTotal();
     }
 
+    // Se ejecuta tras cambiar el desplegable de método de pago: limpia posibles mensajes de error anteriores
     private void OnMetodoPagoChanged()
     {
         messageError = "";
     }
 
+    // Recalcula el importe total sumando (precio * cantidad) de los ítems con cantidad positiva
     private void RecalcularTotal()
     {
         compra.PrecioTotal = compra.CompraItems.Sum(ci => ci.Cantidad > 0 ? ci.PrecioCompra * ci.Cantidad : 0);
     }
 
+    // Convierte un código de descuento vacío o solo con espacios en null para que las validaciones de longitud lo traten como opcional
     private void NormalizarCodigoDescuento()
     {
         if (string.IsNullOrWhiteSpace(compra.CodigoDescuento))
@@ -236,42 +283,54 @@
         }
     }
 
+    // Elimina un libro del carrito a través del StateContainer y recalcula el total (Flujo Alternativo 3)
     private void RemoveCompraItem(CompraItemDTO item)
     {
         carritoState.RemoveCompraItemToCompra(item);
         RecalcularTotal();
     }
 
+    // Flujo Alternativo 5: regresa a la selección de libros sin limpiar carritoState.
+// Al no llamar a CompraProcessed() ni ClearCompraCart(), CompraStateContainer sigue en memoria
+// y conserva Nombre, Apellidos, Dirección, Teléfono, MetodoPagoId, CodigoDescuento y el carrito.
+// (Ojo: las variables locales como numeroTarjeta o telefonoPayPal sí se pierden al salir de esta página).
     private void ModifyCompraItems()
     {
         Navigation.NavigateTo("/compras/listlibros");
     }
 
+    // Se ejecuta al pulsar "Confirmar compra" si las DataAnnotations básicas del DTO ya son válidas (Paso 6 y AF4)
     private async Task ConfirmarCompra()
     {
+        // Validación 1: comprobar que hay al menos un libro en el carrito
         if (!compra.CompraItems.Any())
         {
             messageError = "Debes seleccionar al menos un libro para comprar.";
             return;
         }
+
+        // Validación 2: el CU1 exige cantidad > 1 para cada libro; recoge en una lista todos los libros que incumplen
         var librosCantidadInvalida = compra.CompraItems
             .Where(ci => ci.Cantidad <= 1)
             .Select(ci => $"Error! La cantidad para el libro '{ci.Titulo}' debe ser mayor que 1")
             .ToList();
 
+        // Si algún libro tiene cantidad <= 1, une todos los mensajes con " | " y detiene el envío
         if (librosCantidadInvalida.Any())
         {
             messageError = string.Join(" | ", librosCantidadInvalida);
             return;
         }
 
+        // Validación 3: comprobar que se ha seleccionado un método de pago distinto de 0
         if (compra.MetodoPagoId == 0)
         {
             messageError = "Debes seleccionar un método de pago.";
             return;
         }
 
-        if (compra.MetodoPagoId == 1)
+        // Validación 4: campos obligatorios específicos según el método de pago elegido
+        if (compra.MetodoPagoId == 1) // Visa
         {
             if (string.IsNullOrWhiteSpace(numeroTarjeta))
             {
@@ -285,7 +344,7 @@
                 return;
             }
         }
-        else if (compra.MetodoPagoId == 7)
+        else if (compra.MetodoPagoId == 7) // GooglePay
         {
             if (string.IsNullOrWhiteSpace(emailGooglePay))
             {
@@ -293,13 +352,14 @@
                 return;
             }
 
+            // Reutiliza EmailAddressAttribute de .NET para validar que el formato del correo es correcto
             if (!new EmailAddressAttribute().IsValid(emailGooglePay.Trim()))
             {
                 messageError = "El formato del correo electrónico no es válido.";
                 return;
             }
         }
-        else if (compra.MetodoPagoId == 4)
+        else if (compra.MetodoPagoId == 4) // PayPal
         {
             if (string.IsNullOrWhiteSpace(telefonoPayPal))
             {
@@ -308,11 +368,13 @@
             }
         }
 
+        // Si todas las validaciones pasan, limpia errores y bloquea el botón mientras se realiza el POST
         messageError = "";
         isSubmitting = true;
 
         try
         {
+            // Construye un DTO limpio con los datos normalizados (Trim en CodigoDescuento y PrecioTotal recalculado)
             var compraDTO = new CompraForCreateDTO()
             {
                 UsuarioUserName = compra.UsuarioUserName,
@@ -334,36 +396,55 @@
                 }).ToList()
             };
 
+           // Llama de forma asíncrona al endpoint POST de la API para guardar la compra en BD.
+            // 'await' pausa este método hasta recibir respuesta (sin bloquear la app) y extrae el CompraDetailDTO creado (ya con su Id).
+            // Si la API devuelve un error HTTP (400, 409, 500...), esta línea lanza ApiException y salta directamente al catch correspondiente.
             var comprada = await apiservice.CreateCompraAsync(compraDTO);
+
+            // Solo se ejecuta si el POST tuvo éxito: vacía el carrito y borra los datos del cliente del StateContainer.
             carritoState.CompraProcessed();
+
+            // Redirige a DetailCompra.razor pasando el Id recién generado en BD por query string (?CompraID=...) (Paso 7 del CU1).
             Navigation.NavigateTo($"/compras/detailcompra?CompraID={comprada.Id}");
         }
         catch (ApiException<ValidationProblemDetails> exValidation)
         {
+          // Captura errores 400 BadRequest de validación devueltos por el backend (ej: dirección sin "Calle" o falta de stock).
+            // Mensaje por defecto por si el diccionario de errores viniera vacío.
             messageError = "Error al procesar la compra. Revisa los datos introducidos.";
 
+            // Comprueba de forma segura (?.) que el servidor envió el diccionario de errores de validación.
             if (exValidation.Result?.Errors?.Values != null)
             {
+               
+                // Errors.Values es una colección de listas (una lista de errores por cada campo).
+                // SelectMany "aplana" todas esas listas en una sola lista de strings, y string.Join las une separadas por " | ".
                 var errores = exValidation.Result.Errors.Values.SelectMany(e => e);
                 messageError = string.Join(" | ", errores);
             }
-
+            // Registra el detalle técnico del error en la consola/log del servidor.
             logger.LogError(exValidation, "Validation error in CreateCompraAsync");
         }
         catch (ApiException<string> exConflict)
         {
+            // Error 409 Conflict u otro error HTTP cuyo cuerpo es un string plano devuelto por el controlador
             logger.LogError(exConflict, "Conflict error in CreateCompraAsync");
+
+            // Si la API mandó un texto concreto lo muestra; si vino vacío o nulo, muestra un mensaje genérico.
             messageError = string.IsNullOrWhiteSpace(exConflict.Result)
                 ? "Error al guardar la compra en la base de datos."
                 : exConflict.Result;
         }
         catch (ApiException ex)
         {
-            logger.LogError(ex, "API error in CreateCompraAsync");
+            // Cualquier otro error HTTP de la API (500, 401, etc.)
+           logger.LogError(ex, "API error in CreateCompraAsync");
             messageError = "Error al procesar la solicitud. Por favor, inténtalo más tarde.";
         }
         finally
         {
+            // Se ejecuta SIEMPRE (haya ido bien el try o haya saltado algún catch).
+            // Reactiva el botón "Confirmar compra" para que el usuario pueda corregir datos y reintentar si hubo error.
             isSubmitting = false;
         }
     }
