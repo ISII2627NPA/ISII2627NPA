@@ -7,9 +7,11 @@ using Xunit.Abstractions;
 
 namespace AppForSEII.UIT.CU_ResenarLibros
 {
+    // Pruebas funcionales de interfaz (UIT) para el Caso de Uso 4 (Reseñar Libros).
+    // Hereda de UC_UIT, que gestiona el ciclo de vida del navegador y el login.
     public class CUResenarLibros_UIT : UC_UIT
     {
-        // Datos reales de SeedData.cs
+        // Constantes con los datos reales de SeedData.cs para usarlas en filtros y aserciones
         private const int libroId1 = 1;
         private const string libroTitulo1 = "Dune";
         private const string libroAutor1 = "Frank Herbert";
@@ -17,13 +19,11 @@ namespace AppForSEII.UIT.CU_ResenarLibros
         private const string libroTipo1 = "Edición de bolsillo";
         private const string libroGenero1 = "Ciencia Ficción";
 
-
         private const string libroTitulo2 = "Los Pilares de la Tierra";
         private const string libroAutor2 = "Ken Follett";
         private const string libroTipo2 = "Edición en tapa dura";
-        private const string libroGenero2 = "Novela Histórica";   
+        private const string libroGenero2 = "Novela Histórica";
         private const string libroEditorial2 = "Planeta";
-
 
         private const int libroId3 = 3;
         private const string libroTitulo3 = "1984";
@@ -32,10 +32,12 @@ namespace AppForSEII.UIT.CU_ResenarLibros
         private const string libroTipo3 = "Edición de bolsillo";
         private const string libroGenero3 = "Drama";
 
+        // Page Objects correspondientes a las tres vistas del caso de uso
         private ListLibrosParaResena_PO listLibros;
         private CreateResena_PO createResena;
         private DetailResena_PO detailResena;
 
+        // Se ejecuta antes de cada test: abre la web e instancia los Page Objects
         public CUResenarLibros_UIT(ITestOutputHelper output) : base(output)
         {
             Initial_step_opening_the_web_page();
@@ -44,11 +46,13 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             detailResena = new DetailResena_PO(_driver, _output);
         }
 
+        // Precondición del UC4: inicio sesión con un cliente de prueba registrado
         private void Precondition_perform_login()
         {
             Perform_login("peter@uclm.es", "OtherPass12$");
         }
 
+        // Pasos comunes a todos los tests: hacer login, esperar a que cargue la sesión y abrir la vista de reseñas
         private void InitialStepsForResenarLibros_UIT()
         {
             Precondition_perform_login();
@@ -57,12 +61,12 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             _driver.FindElement(By.Id("SelectLibrosResena")).Click();
         }
 
-        // Flujo Básico completo (Pasos 1-8)
+        // Flujo Básico completo (UC4_1): selecciona un libro, rellena todos los datos y publica la reseña
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC4_1_BasicFlow()
         {
-            // Arrange
+            // Arrange: preparo los datos válidos y la fila esperada en la tabla de detalle
             string nombre = "Peter";
             string apellidos = "Jackson";
             string direccion = "Calle Mayor 12, Albacete";
@@ -76,7 +80,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
                 new string[] { libroTitulo1, libroEditorial1, libroTipo1, $"{calificacion} / 5", descripcion }
             };
 
-            // Act
+            // Act: entro al flujo, elijo "Dune", completo el formulario y publico
             InitialStepsForResenarLibros_UIT();
             listLibros.SelectLibros(new List<string> { libroTitulo1 });
             listLibros.PressHacerResena();
@@ -85,7 +89,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             createResena.FillInLibroResena(libroId1, calificacion, descripcion);
             createResena.PressPublicarResena();
 
-            // Assert
+            // Assert: compruebo tanto el resumen como la tabla de libros reseñados en DetailResena
             Assert.True(
                 detailResena.CheckResenaDetail(tituloResena, nombre, apellidos, telefono, DateTime.Today),
                 "Error: los datos del resumen de la reseña no coinciden.");
@@ -94,7 +98,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
                 "Error: los libros mostrados en el detalle de la reseña no coinciden.");
         }
 
-        // Flujo Alternativo 0: filtrar por tipo de libro, por género y por ambos
+        // Flujo Alternativo 0 (UC4_2, UC4_3 y UC4_4): filtrar por tipo, por género y por ambos a la vez
         [Theory]
         [InlineData(libroTitulo2, libroAutor2, libroTipo2, libroGenero2, libroEditorial2, libroTipo2, "")]
         [InlineData(libroTitulo3, libroAutor3, libroTipo3, libroGenero3, libroEditorial3, "", "Drama")]
@@ -109,58 +113,58 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             string filtroTipo,
             string filtroGenero)
         {
-            // Arrange
+            // Arrange: defino la fila exacta que debe devolver la tabla tras aplicar el filtro
             var expectedLibros = new List<string[]>
             {
                 new string[] { titulo, autor, tipo, genero, editorial }
             };
 
-            // Act
+            // Act: accedo a la lista y filtro según el caso de InlineData
             InitialStepsForResenarLibros_UIT();
             listLibros.FilterLibros(filtroTipo, filtroGenero);
 
-            // Assert
+            // Assert: verifico que solo aparece el libro esperado
             Assert.True(listLibros.CheckListOfLibros(expectedLibros));
         }
 
-        // Flujo Alternativo 1: si no hay libros seleccionados, no está activa la opción de continuar
+        // Flujo Alternativo 1 (UC4_5): si el carrito queda vacío, el botón "Hacer reseña" no debe estar disponible
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC4_5_AF1_HacerResenaNotAvailableWhenCartEmpty()
         {
-            // Act
+            // Act: añado un libro y lo vuelvo a quitar para dejar el carrito vacío
             InitialStepsForResenarLibros_UIT();
             listLibros.SelectLibros(new List<string> { libroTitulo1 });
             listLibros.RemoveLibroFromCart(libroTitulo1);
 
-            // Assert
+            // Assert: compruebo que el botón "Hacer reseña" desaparece de la vista
             Assert.True(
                 listLibros.CheckHacerResenaNotVisible(),
                 "El botón 'Hacer reseña' no debería estar disponible con el carrito vacío.");
         }
 
-        // Flujo Alternativo 2: eliminar un libro de la lista de libros a reseñar
+        // Flujo Alternativo 2 (UC4_6): eliminar un libro directamente desde la tabla de Crear Reseña
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC4_6_AF2_RemoveLibroFromResena()
         {
-            // Arrange
+            // Arrange: tras quitar "1984", en la tabla solo debe quedar "Dune"
             var expectedItems = new List<string[]>
             {
                 new string[] { libroTitulo1, libroTipo1, libroEditorial1 }
             };
 
-            // Act
+            // Act: selecciono dos libros, paso a crear reseña y elimino "1984"
             InitialStepsForResenarLibros_UIT();
             listLibros.SelectLibros(new List<string> { libroTitulo1, libroTitulo3 });
             listLibros.PressHacerResena();
             createResena.RemoveLibro(libroId3);
 
-            // Assert
+            // Assert: compruebo que únicamente sigue listado "Dune"
             Assert.True(createResena.CheckListOfResenaItems(expectedItems));
         }
 
-        // Flujo Alternativo 3: errores por datos obligatorios vacíos o formato incorrecto
+        // Flujo Alternativo 3 (UC4_7 a UC4_11): valida que aparezca el error correspondiente al dejar vacío cada campo obligatorio
         [Theory]
         [InlineData("", "Jackson", "Calle Mayor 12, Albacete", "600000000", "Resena: Gran obra", "The Nombre field is required.")]
         [InlineData("Peter", "", "Calle Mayor 12, Albacete", "600000000", "Resena: Gran obra", "The Apellidos field is required.")]
@@ -176,7 +180,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             string tituloResena,
             string expectedError)
         {
-            // Act
+            // Act: elijo un libro, relleno el formulario dejando un campo vacío e intento publicar
             InitialStepsForResenarLibros_UIT();
             listLibros.SelectLibros(new List<string> { libroTitulo1 });
             listLibros.PressHacerResena();
@@ -185,18 +189,18 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             createResena.FillInLibroResena(libroId1, 4);
             createResena.PressPublicarResena();
 
-            // Assert
+            // Assert: verifico que se muestra el mensaje de validación esperado
             Assert.True(
                 createResena.CheckValidationError(expectedError),
                 $"Se esperaba el error: {expectedError}");
         }
 
-        // Flujo Alternativo 4: modificar libros seleccionados sin perder los datos introducidos
+        // Flujo Alternativo 4 (UC4_12): volver a modificar libros manteniendo los datos que ya había escrito en el formulario
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UC4_12_AF4_ModifySelectedLibrosPreservesUserInfo()
         {
-            // Arrange
+            // Arrange: datos del cliente que deben conservarse y libro que debe quedar tras modificar
             string nombre = "Peter";
             string apellidos = "Jackson";
             string direccion = "Calle Mayor 12, Albacete";
@@ -208,7 +212,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
                 new string[] { libroTitulo1, libroTipo1, libroEditorial1 }
             };
 
-            // Act
+            // Act: elijo dos libros, relleno el formulario, vuelvo atrás para quitar "1984" y regreso a Crear Reseña
             InitialStepsForResenarLibros_UIT();
             listLibros.SelectLibros(new List<string> { libroTitulo1, libroTitulo3 });
             listLibros.PressHacerResena();
@@ -219,7 +223,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             listLibros.RemoveLibroFromCart(libroTitulo3);
             listLibros.PressHacerResena();
 
-            // Assert
+            // Assert: verifico que solo queda "Dune" y que ResenaState conservó todos los campos del formulario
             Assert.True(createResena.CheckListOfResenaItems(expectedItems));
             Assert.True(createResena.CheckResenaInfoPreserved(nombre, apellidos, direccion, telefono, tituloResena));
         }

@@ -1,11 +1,17 @@
+@* Ruta para acceder a la vista de creación de reseña *@
 @page "/resenas/crear"
 
 @using AppForSEII.Web.API
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
+
+@* Precondición: solo pueden acceder usuarios autenticados *@
 @attribute [Authorize]
+
+@* Habilito el modo interactivo para que validaciones, tabla y botones funcionen en tiempo real *@
 @rendermode InteractiveServer
 
+@* Inyección de la API, el contenedor de estado, navegación y logger de errores *@
 @inject IAppForSEIIAPIClient API
 @inject ResenaStateContainer ResenaState
 @inject NavigationManager Navigation
@@ -16,6 +22,7 @@
 <div class="container mt-4">
     <h3 class="mb-4">Crear Reseña</h3>
 
+    @* Alerta para mostrar errores de validación manual o fallos devueltos por la API *@
     @if (!string.IsNullOrEmpty(messageError))
     {
         <div class="alert alert-danger" role="alert" id="ErrorsShown">
@@ -23,10 +30,12 @@
         </div>
     }
 
+    @* Formulario enlazado a la reseña del estado; valida los campos obligatorios con DataAnnotations (FA3) *@
     <EditForm Model="resena" OnValidSubmit="PublicarResena" OnInvalidSubmit="HandleInvalidSubmit">
         <DataAnnotationsValidator />
         <ValidationSummary class="alert alert-danger" id="ValidationErrors" />
 
+        @* Tarjeta con los datos personales del cliente, el título y el botón de envío *@
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-primary text-white">
                 <h5 class="mb-0">Datos del cliente y de la reseña</h5>
@@ -75,6 +84,7 @@
                         <ValidationMessage For="@(() => resena.Titulo)" class="text-danger small" />
                     </div>
                     <div class="col-md-4">
+                        @* Se desactiva mientras se envía la petición o si no queda ningún libro seleccionado *@
                         <button class="btn btn-primary w-100 py-3 fw-bold"
                                 type="submit"
                                 id="Submit"
@@ -86,6 +96,7 @@
             </div>
         </div>
 
+        @* Cabecera de la tabla con botón para volver al listado conservando lo escrito (Flujo Alternativo 4) *@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4 class="mb-0">Libros seleccionados (@(resena.ResenaItems?.Count ?? 0))</h4>
             <button class="btn btn-outline-primary" type="button" @onclick="ModifyResenaItems" id="ModifyLibros">
@@ -101,6 +112,7 @@
         }
         else
         {
+            @* Tabla donde se introduce la calificación y la descripción opcional de cada libro *@
             <div class="table-responsive">
                 <table class="table table-striped table-hover align-middle" id="TableOfResenaItems">
                     <thead class="table-dark">
@@ -138,6 +150,7 @@
                                                id="@($"descripcion_{item.LibroId}")" />
                                 </td>
                                 <td>
+                                    @* Quita el libro directamente de la reseña sin salir del formulario (FA2) *@
                                     <button type="button"
                                             class="btn btn-sm btn-outline-danger"
                                             id="@($"removeLibro_{item.LibroId}")"
@@ -155,14 +168,17 @@
 </div>
 
 @code {
+    // Atajo para acceder directamente al DTO compartido en el contenedor de estado
     private ResenaForCreateDTO resena => ResenaState.Resena;
 
+    // Estado de autenticación en cascada para sacar el nombre de usuario logueado
     [CascadingParameter]
     private Task<AuthenticationState>? authenticationState { get; set; }
 
     private string messageError = "";
     private bool isSubmitting = false;
 
+    // Al iniciar la vista relleno automáticamente el UsuarioUserName con el usuario autenticado
     protected override async Task OnInitializedAsync()
     {
         if (authenticationState is not null)
@@ -177,21 +193,25 @@
         }
     }
 
+    // Vuelve al listado de libros sin perder los datos ya rellenados en ResenaState (FA4)
     private void ModifyResenaItems()
     {
         Navigation.NavigateTo("/resenas/listlibros");
     }
 
+    // Elimina un libro de la reseña actual (FA2)
     private void RemoveItem(ResenaItemDTO item)
     {
         ResenaState.RemoveResenaItem(item);
     }
 
+    // Muestra un aviso general si falla alguna validación de DataAnnotations al enviar
     private void HandleInvalidSubmit()
     {
         messageError = "Revisa los campos obligatorios marcados antes de publicar la reseña.";
     }
 
+    // Valida los datos de cada libro, envía la reseña a la API y redirige al detalle si todo va bien
     private async Task PublicarResena()
     {
         messageError = "";
@@ -202,6 +222,7 @@
             return;
         }
 
+        // Compruebo el rango de calificación (1-5) y la longitud de la descripción si no está vacía
         foreach (var item in resena.ResenaItems)
         {
             if (item.Calificacion < 1 || item.Calificacion > 5)
@@ -222,6 +243,7 @@
 
         try
         {
+            // Construyo el DTO limpio para enviarlo a la API (recortando espacios en la descripción)
             var resenaDTO = new ResenaForCreateDTO
             {
                 UsuarioUserName = resena.UsuarioUserName,
@@ -241,12 +263,14 @@
                 }).ToList()
             };
 
+            // Creo la reseña en el backend, limpio el estado y paso a la pantalla de detalle
             var created = await API.CreateResenaAsync(resenaDTO);
             ResenaState.ResenaProcessed();
             Navigation.NavigateTo($"/resenas/detailresena?ResenaID={created.Id}");
         }
         catch (ApiException<ValidationProblemDetails> apiexceptionvalidation)
         {
+            // Errores de validación devueltos por el servidor (400 Bad Request)
             messageError = "Error de validación al procesar la reseña.";
 
             if (apiexceptionvalidation.Result?.Errors?.Values != null)
@@ -257,6 +281,7 @@
         }
         catch (ApiException<string> apiexceptionconflict)
         {
+            // Errores de conflicto de negocio devueltos por la API (409 Conflict)
             logger.LogError(apiexceptionconflict, "Conflicto al crear la reseña");
             messageError = apiexceptionconflict.Result ?? "Error de conflicto al guardar la reseña.";
         }
@@ -272,6 +297,7 @@
         }
         finally
         {
+            // Reactivo el botón siempre, tanto si acaba bien como si salta algún error
             isSubmitting = false;
         }
     }

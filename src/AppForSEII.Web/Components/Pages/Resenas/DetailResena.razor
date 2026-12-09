@@ -1,10 +1,16 @@
+@* Ruta de acceso a la pantalla de detalle de una reseña ya publicada *@
 @page "/resenas/detailresena"
 
 @using AppForSEII.Web.API
 @using Microsoft.AspNetCore.Authorization
+
+@* Precondición: solo pueden acceder usuarios autenticados *@
 @attribute [Authorize]
+
+@* Modo interactivo de Blazor Server *@
 @rendermode InteractiveServer
 
+@* Inyección del cliente de la API y del logger para registrar posibles fallos *@
 @inject IAppForSEIIAPIClient API
 @inject ILogger<DetailResena> logger
 
@@ -13,6 +19,7 @@
 <div class="container mt-4">
     <h3 class="mb-4">Detalle de la Reseña</h3>
 
+    @* Controlo los tres estados posibles: error en la consulta, cargando o reseña cargada *@
     @if (!string.IsNullOrEmpty(errors))
     {
         <div class="alert alert-warning" role="alert" id="ErrorsShown">
@@ -25,6 +32,7 @@
     }
     else
     {
+        @* Tarjeta con los datos generales de la reseña y del cliente *@
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-primary text-white">
                 <h5 class="mb-0">Resumen de la Reseña #@resena.Id</h5>
@@ -49,6 +57,7 @@
                     </tr>
                     <tr>
                         <th>Fecha de la reseña</th>
+                        @* Formateo la fecha como día/mes/año para que coincida con lo que comprueban los tests *@
                         <td id="FechaResena">@resena.FechaResena.ToString("dd/MM/yyyy")</td>
                     </tr>
                 </table>
@@ -57,6 +66,7 @@
 
         <h4 class="mb-3">Libros Reseñados</h4>
 
+        @* Tabla con cada libro incluido en la reseña, su nota y su descripción *@
         <table class="table table-striped table-hover" id="LibrosResenados">
             <thead class="table-dark">
                 <tr>
@@ -77,6 +87,7 @@
                             <td>@item.Editorial</td>
                             <td>@item.TipoLibro</td>
                             <td class="text-center">@item.Calificacion / 5</td>
+                            @* Si el usuario dejó la descripción vacía muestro un texto por defecto *@
                             <td>@(string.IsNullOrWhiteSpace(item.Descripcion) ? "Sin descripción" : item.Descripcion)</td>
                         </tr>
                     }
@@ -87,13 +98,16 @@
 </div>
 
 @code {
+    // Recojo el ResenaID directamente de la query string de la URL (ej. ?ResenaID=5)
     [Parameter]
     [SupplyParameterFromQuery]
     public int ResenaID { get; set; }
 
+    // DTO con los datos de la reseña devueltos por la API y mensaje de error si algo falla
     private ResenaDetailDTO? resena;
     private string errors = "";
 
+    // Al cargar la página pido a la API el detalle de la reseña correspondiente al ID recibido
     protected override async Task OnInitializedAsync()
     {
         try
@@ -103,17 +117,20 @@
         }
         catch (ApiException ex)
         {
+            // Error devuelto por la API (por ejemplo, 404 si ese ID no existe)
             logger.LogError(ex, "Error al obtener el detalle de la reseña {ResenaID}", ResenaID);
             errors = $"Error: No existe una reseña con id={ResenaID}";
             resena = null;
         }
         catch (Exception ex)
         {
+            // Fallo inesperado o de conexión con el servidor
             logger.LogError(ex, "Error al conectar con la API para la reseña {ResenaID}", ResenaID);
             errors = "Error al conectar con la API para obtener los detalles de la reseña.";
             resena = null;
         }
 
+        // Comprobación extra por si la API devuelve null sin lanzar excepción
         if (resena == null && string.IsNullOrEmpty(errors))
         {
             errors = $"Error: No existe una reseña con id={ResenaID}";
