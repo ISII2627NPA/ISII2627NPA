@@ -25,7 +25,7 @@ namespace AppForSEII.UIT.Shared
 
         public string _URI {
             get {
-                
+
                 return "http://localhost:5174/";
             }
         }

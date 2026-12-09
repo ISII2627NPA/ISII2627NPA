@@ -12,30 +12,36 @@
 <div class="container">
     <h3 class="mb-4">Seleccionar Libros para Comprar</h3>
 
-    <!-- 2. FILA DE FILTROS -->
+    <!-- 2. FILA DE FILTROS (Flujo Alternativo 1: filtrar por género y precio máximo) -->
     <div class="row mb-4">
         <div class="col-md-5">
-            <input type="text" class="form-control" placeholder="Filtrar por género..." @bind="libroGenero" id="inputGenero" />
+            @* @bind crea enlace bidireccional (two-way binding) entre este input y la variable C# 'libroGenero' *@
+            <input type="text" class="form-control" placeholder="Filtrar por género..." @bind="libroGenero"
+                   id="inputGenero" />
         </div>
         <div class="col-md-5">
-            <input type="number" step="0.1" class="form-control" placeholder="Filtrar por precio máx (€)..." @bind="precioMaximo" id="precioMaximo" />
+            @* Input numérico (step="0.1" permite decimales) enlazado bidireccionalmente con 'precioMaximo' *@
+            <input type="number" step="0.1" class="form-control" placeholder="Filtrar por precio máx (€)..."
+                   @bind="precioMaximo" id="precioMaximo" />
         </div>
         <div class="col-md-2">
+            @* Al hacer clic ejecuta SearchLibros sin parámetros (no necesita lambda) *@
             <button class="btn btn-secondary w-100" id="searchLibros" @onclick="SearchLibros">Buscar</button>
         </div>
     </div>
 
-    <!-- Mensaje de aviso si ocurre algún error -->
+    <!-- Mensaje de aviso si ocurre algún error de conexión con la API -->
     @if (!string.IsNullOrEmpty(messageError))
     {
         <div class="alert alert-warning" id="MessageError">@messageError</div>
     }
 
-    <!-- 3. FILA PRINCIPAL: Dividida en 8 (Tabla) y 4 (Carrito) -->
+    <!-- 3. FILA PRINCIPAL: Grid de Bootstrap (12 columnas) dividido en 8 (Tabla) y 4 (Carrito) -->
     <div class="row">
 
-        <!-- 3a. COLUMNA IZQUIERDA (Ocupa 8/12) - Lista de Libros -->
+        <!-- 3a. COLUMNA IZQUIERDA (Ocupa 8/12) - Lista de Libros disponibles -->
         <div class="col-md-8">
+            @* id="TableOfLibros" es el localizador que usa Selenium (CheckBodyTable) para validar filas *@
             <table class="table table-hover table-striped" id="TableOfLibros">
                 <thead class="table-dark">
                     <tr>
@@ -47,25 +53,36 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @* Estado 1: aún no ha respondido la llamada asíncrona a la API *@
                     @if (libros == null)
                     {
-                        <tr><td colspan="5">Cargando libros...</td></tr>
+                        <tr>
+                            <td colspan="5">Cargando libros...</td>
+                        </tr>
                     }
+                    @* Estado 2: la API respondió lista vacía (Flujo Alternativo 0: no hay libros con stock > 0, o filtro sin resultados) *@
                     else if (!libros.Any())
                     {
-                        <tr><td colspan="5">No se encontraron libros disponibles.</td></tr>
+                        <tr>
+                            <td colspan="5">No se encontraron libros disponibles.</td>
+                        </tr>
                     }
+                    @* Estado 3: hay libros disponibles; pintamos una fila <tr> por cada libro *@
                     else
                     {
                         @foreach (var libro in libros)
                         {
+                            @* ID dinámico por título para identificar la fila en las pruebas *@
                             <tr id="LibroData_@libro.Titulo">
                                 <td>@libro.Titulo</td>
                                 <td>@libro.Genero</td>
                                 <td>@libro.Editorial</td>
+                                @* Formatea el precio siempre con 2 decimales (ej. 15.50 €) *@
                                 <td>@libro.PrecioCompra.ToString("0.00") €</td>
                                 <td>
-                                    <button class="btn btn-sm btn-success" id="libroToBuy_@libro.Titulo" @onclick="() => AddLibro(libro)">Añadir</button>
+                                    @* Lambda () => AddLibro(libro) obligatoria porque pasamos el objeto 'libro' como argumento                            *@
+                                    <button class="btn btn-sm btn-success" id="libroToBuy_@libro.Titulo"
+                                            @onclick="() => AddLibro(libro)">Añadir</button>
                                 </td>
                             </tr>
                         }
@@ -78,20 +95,26 @@
         <div class="col-md-4">
             <div class="card shadow-sm">
                 <div class="card-header bg-primary text-white">
+                    @* Muestra dinámicamente cuántos libros distintos hay actualmente en el carrito *@
                     <h5 class="card-title mb-0">Libros seleccionados (@carrito.CompraItems.Count)</h5>
                 </div>
 
                 <ul class="list-group list-group-flush">
+                    @* Si el carrito está vacío, muestra un aviso en gris *@
                     @if (!carrito.CompraItems.Any())
                     {
                         <li class="list-group-item text-muted">Aún no has añadido ningún libro.</li>
                     }
+                    @* Si hay libros en el carrito, los lista con botón X para quitarlos *@
                     else
                     {
                         @foreach (var item in carrito.CompraItems)
                         {
-                            <li class="list-group-item d-flex justify-content-between align-items-center" id="LibroSelected_@item.Titulo">
+                            @* id="LibroSelected_..." permite a Selenium localizar el elemento y su botón X en RemoveLibroFromCart *@
+                            <li class="list-group-item d-flex justify-content-between align-items-center"
+                                id="LibroSelected_@item.Titulo">
                                 <span>@item.Titulo (@item.PrecioCompra.ToString("0.00") €)</span>
+                                @* Lambda para pasar el CompraItemDTO concreto que queremos eliminar *@
                                 <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveCompraItem(item)">X</button>
                             </li>
                         }
@@ -101,15 +124,22 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between fw-bold mb-3">
                         <span>Total:</span>
+                        @* Lee el PrecioTotal ya recalculado automáticamente por CompraStateContainer *@
                         <span>@carritoState.Compra.PrecioTotal.ToString("0.00") €</span>
                     </div>
 
+                    @* Alerta roja si el usuario intenta continuar sin libros (si el botón no estuviera deshabilitado) *@
                     @if (!string.IsNullOrEmpty(errorCarrito))
                     {
                         <div class="alert alert-danger p-2 mb-3"><small>@errorCarrito</small></div>
                     }
 
-                    <button class="btn btn-primary w-100 fw-bold" id="comprarLibrosButton" @onclick="ComprarLibros">Continuar a Comprar</button>
+                    @* Botón para pasar al paso 5 (CreateCompra). NOTA EXAMEN (AF2): recuerda añadir disabled="@(!carrito.CompraItems.Any())" para deshabilitarlo cuando el carrito esté vacío *@
+                    <button class="btn btn-primary w-100 fw-bold" id="comprarLibrosButton"
+                            @onclick="ComprarLibros">Continuar a Comprar</button>
+
+                    <button class="btn btn-primary w-100 fw-bold" id="comprarLibrosButton" disabled="@(!carrito.CompraItems.Any())" @onclick="ComprarLibros">Continuar a Comprar</button>
+
                 </div>
             </div>
         </div>
@@ -118,61 +148,88 @@
 </div>
 
 @code {
+    // Colección de libros devueltos por la API; es nullable (?) para distinguir entre "cargando" (null) y "sin resultados" (lista vacía)
     private ICollection<LibroParaComprarDTO>? libros;
 
-    // Variables para filtros
+    // Variables enlazadas con @bind a los inputs de filtro; son nullable porque ambos filtros son opcionales
     private string? libroGenero;
     private double? precioMaximo;
 
-    // Acceso al carrito
+    // Propiedad de solo lectura (atajo) para escribir 'carrito' en lugar de 'carritoState.Compra'
     private CompraForCreateDTO carrito => carritoState.Compra;
 
+    // Mensajes de error: uno para fallos de la API y otro para validación del carrito vacío
     private string messageError = "";
     private string? errorCarrito;
 
+    // Añade el libro seleccionado al StateContainer con cantidad inicial 1 y limpia cualquier error previo del carrito
     private void AddLibro(LibroParaComprarDTO libro)
     {
         errorCarrito = null;
         carritoState.AddLibroToCompra(libro, 1);
     }
 
+    // Elimina un libro del carrito delegando en CompraStateContainer (que además recalcula el PrecioTotal)
     private void RemoveCompraItem(CompraItemDTO item)
     {
         carritoState.RemoveCompraItemToCompra(item);
     }
 
+    // Método del ciclo de vida de Blazor: se ejecuta automáticamente al abrir la página por primera vez
     protected override async Task OnInitializedAsync()
     {
+        // 'await' pausa este método hasta que SearchLibros() termine de pedir los libros a la API.
+        // Mientras espera, Blazor muestra "Cargando libros..." (libros == null) y, al terminar, repinta la tabla.
         await SearchLibros();
     }
 
+   // Llama al endpoint GET de la API aplicando los filtros de género y precio máximo
     protected async Task SearchLibros()
     {
+        // Si el usuario escribió solo espacios o nada, enviamos null para que la API no filtre por género; si hay texto, quitamos espacios sobrantes
         string? filtroGenero = string.IsNullOrWhiteSpace(libroGenero) ? null : libroGenero.Trim();
-        messageError = "";
-
+        // Limpia errores de búsquedas anteriores
+        messageError = "";      
         try
         {
-            libros = await apiservice.GetLibrosParaComprarAsync(filtroGenero, precioMaximo, System.Threading.CancellationToken.None);
+           // Pide los libros a la API pasando los filtros (si van en null, trae todos los libros disponibles).
+            // 'await' espera a que responda el servidor y guarda la lista en 'libros'.
+            // CancellationToken.None es un parámetro obligatorio que simplemente indica que no se cancele la petición.
+              libros = await apiservice.GetLibrosParaComprarAsync(filtroGenero, precioMaximo, System.Threading.CancellationToken.None);
         }
         catch (ApiException ex)
         {
+            // Si el servidor falla o da error, el programa entra aquí en vez de romper la página:
+
+            // 1. Cambiamos 'libros' de null a una lista vacía para que la tabla deje de poner "Cargando libros..."
             libros = new List<LibroParaComprarDTO>();
+
+            // 2. Guardamos el aviso que verá el usuario en pantalla
             messageError = "Error al conectar con el servidor para obtener los libros.";
+
+            // 3. Escribimos el fallo técnico en la consola de Visual Studio para poder depurarlo nosotros
             logger.LogError(ex, "Error! There was an error while connecting to the GetLibrosParaComprarAsync service");
         }
 
+        // Avisa a Blazor de que los datos han cambiado para que redibuje la tabla o el mensaje de error en pantalla
         StateHasChanged();
     }
 
+    // Se ejecuta al pulsar el botón "Continuar a Comprar" (Paso 4 del CU1).
+    // Es 'void' (no async) porque no hace ninguna llamada a la API, todo pasa al instante en memoria.
     private void ComprarLibros()
     {
+        // Seguro extra: si NO (!) hay ningún libro (.Any()) en el carrito...
         if (!carrito.CompraItems.Any())
         {
+            // ...muestra el aviso rojo en pantalla...
             errorCarrito = "Debes añadir al menos un libro antes de continuar.";
+            // ...y corta el método aquí para NO cambiar de pantalla.
             return;
         }
 
+        // Si hay al menos un libro, cambia a la pantalla de confirmar compra (CreateCompra.razor).
+        // Los libros seleccionados no se pierden porque viven en CompraStateContainer.
         navigation.NavigateTo("/compras/createcompra");
     }
 }

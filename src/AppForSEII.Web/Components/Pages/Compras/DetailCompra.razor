@@ -1,18 +1,27 @@
+@* Ruta URL de la vista; recibe el identificador por query string (ej: /compras/detailcompra?CompraID=5) *@
 @page "/compras/detailcompra"
 
+@* Importa los DTOs (CompraDetailDTO) y el cliente HTTP autogenerado por NSwag *@
 @using AppForSEII.Web.API
+@* Necesario para aplicar el atributo de autorización [Authorize] *@
 @using Microsoft.AspNetCore.Authorization
+@* Precondición del CU1: exige que el usuario esté autenticado *@
 @attribute [Authorize]
+@* Activa el modo de renderizado interactivo en servidor (SignalR) de Blazor *@
 @rendermode InteractiveServer
 
+@* Inyecta el cliente HTTP para pedir los detalles de la compra a AppForSEII.API *@
 @inject IAppForSEIIAPIClient API
+@* Inyecta el servicio de logging para registrar errores en consola *@
 @inject ILogger<DetailCompra> logger
 
+@* Define el título que aparece en la pestaña del navegador *@
 <PageTitle>Detalle de la Compra</PageTitle>
 
 <div class="container mt-4">
     <h3 class="mb-4">Detalle de la Compra</h3>
 
+    @* Si se produjo algún error (compra inexistente o fallo de red), muestra una alerta amarilla con id="ErrorsShown" *@
     @if (!string.IsNullOrEmpty(errors))
     {
         <div class="alert alert-warning" role="alert" id="ErrorsShown">
@@ -20,13 +29,16 @@
         </div>
     }
 
+    @* Solo renderiza la tarjeta de resumen y la tabla si la API devolvió un objeto CompraDetailDTO válido *@
     @if (compra != null)
     {
+        @* Tarjeta Bootstrap con los datos generales de la compra y del cliente *@
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-primary text-white">
                 <h5 class="mb-0">Resumen de la Compra #@compra.Id</h5>
             </div>
             <div class="card-body">
+                @* Tabla sin bordes para alinear etiquetas (th) y valores (td); cada <td> lleva un id fijo para Selenium *@
                 <table class="table table-borderless table-sm mb-0">
                     <tr>
                         <th style="width: 25%;">Nombre del cliente</th>
@@ -46,19 +58,23 @@
                     </tr>
                     <tr>
                         <th>Fecha de la compra</th>
+                        @* Formatea la fecha en formato español día/mes/año (ej: 07/12/2026) *@
                         <td id="FechaCompra">@compra.FechaCompra.ToString("dd/MM/yyyy")</td>
                     </tr>
                     <tr>
                         <th>Método de pago</th>
+                        @* Traduce el ID numérico del método de pago a su nombre ("Visa", "PayPal", "GooglePay") *@
                         <td id="MetodoPago">@GetMetodoPagoNombre(compra.MetodoPagoId)</td>
                     </tr>
                     <tr>
                         <th>Código de descuento</th>
+                        @* Operador ternario: si el código viene nulo o vacío, muestra "Ninguno"; si no, muestra el código      *@
                         <td id="CodigoDescuento">@(string.IsNullOrWhiteSpace(compra.CodigoDescuento) ? "Ninguno" :
-                                                    compra.CodigoDescuento)</td>
+                                                                                compra.CodigoDescuento)</td>
                         </tr>
                         <tr>
                             <th>Libros comprados</th>
+                            @* Suma las cantidades de todos los CompraItems; '?.' protege si la lista es null y '?? 0' devuelve 0 por defecto *@
                             <td id="ItemsCount">@(compra.CompraItems?.Sum(ci => ci.Cantidad) ?? 0)</td>
                         </tr>
                     </table>
@@ -67,6 +83,7 @@
 
             <h4 class="mb-3">Libros en la Compra</h4>
 
+            @* Tabla de líneas de compra; id="LibrosComprados" es el localizador que usa DetailCompra_PO.CheckListOfLibros *@
             <table class="table table-striped table-hover" id="LibrosComprados">
                 <thead class="table-dark">
                     <tr>
@@ -78,22 +95,27 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @* Comprueba que CompraItems no sea null antes de iterar con @foreach *@
                     @if (compra.CompraItems != null)
                     {
                         @foreach (var item in compra.CompraItems)
                         {
+                            @* ID único por fila basado en el LibroId *@
                             <tr id="CompraItem_@item.LibroId">
                                 <td>@item.Titulo</td>
                                 <td>@item.Genero</td>
                                 <td>@item.Editorial</td>
                                 <td class="text-center">@item.Cantidad</td>
+                                @* Formatea el precio unitario siempre con 2 decimales *@
                                 <td class="text-end">@item.PrecioCompra.ToString("0.00") €</td>
                             </tr>
                         }
                     }
                 </tbody>
+                @* Pie de tabla (tfoot) para destacar el precio total de toda la compra *@
                 <tfoot class="table-light">
                     <tr>
+                        @* colspan="4" fusiona las 4 primeras columnas para alinear el total justo debajo de la columna de precio *@
                         <th scope="row" colspan="4" class="text-end">Precio Total</th>
                         <td id="TotalPrice" class="text-end fw-bold">
                             @compra.PrecioTotal.ToString("0.00") €
@@ -105,44 +127,64 @@
     </div>
 
 @code {
-    [Parameter]
-    [SupplyParameterFromQuery]
-    public int CompraID { get; set; }
+    [Parameter]               //le da permiso a Blazor para rellenar esta propiedad desde fuera de la página.
+    [SupplyParameterFromQuery]// le indica que saque el valor de la URL (de lo que va detrás del '?').
+    // Ejemplo: si entramos en /compras/detailcompra?CompraID=5, aquí se guarda automáticamente el 5.
+     public int CompraID { get; set; }
 
+   // Almacena el DTO con todos los detalles de la compra; es nullable (?) porque empieza en null hasta que responde la API
     private CompraDetailDTO? compra;
+    // Almacena el mensaje de error si la compra no existe o falla la petición
     private string errors = "";
 
+    // Se ejecuta automáticamente nada más abrir la página DetailCompra.
+    // Lleva 'async Task' porque dentro tiene que esperar (await) la respuesta de la API.
     protected override async Task OnInitializedAsync()
     {
-        try
+       try
         {
+            // Pide a la API los detalles de la compra usando el CompraID que viene en la URL (?CompraID=...)
+            // 'await' espera a que responda el servidor y guarda el resultado en 'compra'
             compra = await API.GetDetailsForComprasAsync(CompraID);
+
+            // Si ha ido bien, nos aseguramos de que no quede ningún mensaje de error viejo
             errors = "";
         }
         catch (ApiException ex)
         {
-            logger.LogError($"{DateTime.Now} Error: {ex}");
-            errors = $"Error: No existe una compra con id={CompraID}";
-            compra = null;
+            // Entra aquí si la API SÍ respondió, pero con error (ej: 404 porque ese CompraID no existe en BD)
+            logger.LogError($"{DateTime.Now} Error: {ex}"); // Apunta fecha y fallo en nuestra consola
+            errors = $"Error: No existe una compra con id={CompraID}"; // Aviso que verá el usuario
+            compra = null; // Lo dejamos en null para que el HTML no pinte la tarjeta ni la tabla
         }
         catch (Exception ex)
         {
+            // Entra aquí si falla cualquier otra cosa (API apagada, sin conexión, etc.)
+            // Va después de ApiException porque Exception es más general (si fuera antes, se comería todos los errores)
             logger.LogError($"{DateTime.Now} Error: {ex}");
             errors = "Error al conectar con la API para obtener los detalles de la compra.";
             compra = null;
         }
 
+        // Red de seguridad ("por si acaso"): si la API devolvió null sin lanzar ningún error,
+        // forzamos el aviso para que el usuario no se encuentre la pantalla en blanco
         if (compra == null && string.IsNullOrEmpty(errors))
         {
             errors = $"Error: No existe una compra con id={CompraID}";
         }
     }
 
+    // Traduce el número del método de pago que viene de la API a un nombre legible para el usuario.
+    // Usa la versión corta del 'switch' (sin escribir case/return/break en cada línea).
     private string GetMetodoPagoNombre(int metodoPagoId) => metodoPagoId switch
     {
+        // Si el ID es 1, 2 o 3 (los IDs de Visa en el SeedData), devuelve "Visa"
         1 or 2 or 3 => "Visa",
+        // Si el ID es 4, 5 o 6, devuelve "PayPal"
         4 or 5 or 6 => "PayPal",
+        // Si el ID es 7, 8 o 9, devuelve "GooglePay"
         7 or 8 or 9 => "GooglePay",
+        // El '_' equivale al 'default' (cualquier otro número que no sea del 1 al 9)
         _ => $"Método #{metodoPagoId}"
     };
 }
