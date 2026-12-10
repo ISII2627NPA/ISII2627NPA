@@ -1,15 +1,18 @@
+@* Ruta de acceso a la pantalla de selección de libros para reseñar *@
 @page "/resenas/listlibros"
 @using AppForSEII.Web.API
 @implements IDisposable
 @using Microsoft.AspNetCore.Authorization
+
+@* Precondición: solo pueden acceder usuarios autenticados *@
 @attribute [Authorize]
 
-@* Inyectamos dependencias *@
+@* Inyección de la API, el contenedor de estado compartido y el gestor de navegación *@
 @inject IAppForSEIIAPIClient API
 @inject ResenaStateContainer ResenaState
 @inject NavigationManager NavManager
 
-@* Modo interactivo para que los botones funcionen sin recargar la página *@
+@* Modo interactivo para que filtros, botones y carrito respondan sin recargar la página *@
 @rendermode InteractiveServer
 
 <PageTitle>Reseñar Libros</PageTitle>
@@ -17,7 +20,7 @@
 <div class="container mt-4">
     <h3 class="mb-4">Seleccionar Libros para Reseñar</h3>
 
-    @* SECCIÓN DE FILTROS (Flujo Alternativo 0) *@
+    @* Sección de filtros por tipo de libro y género (Flujo Alternativo 0) *@
     <div class="row mb-4">
         <div class="col-md-4">
             <div class="form-floating">
@@ -37,7 +40,7 @@
     </div>
 
     <div class="row">
-        @* COLUMNA IZQUIERDA: LISTA DE LIBROS *@
+        @* Columna izquierda: tabla con el catálogo de libros devuelto por la API *@
         <div class="col-md-8">
             <h4>Libros Disponibles</h4>
             @if (libros == null)
@@ -84,7 +87,7 @@
             }
         </div>
 
-        @* COLUMNA DERECHA: CARRITO DE RESEÑAS (Flujo Alternativo 2) *@
+        @* Columna derecha: carrito con los libros seleccionados en ResenaState *@
         <div class="col-md-4">
             <div class="card">
                 <div class="card-header bg-primary text-white">
@@ -110,7 +113,7 @@
                             }
                         </ul>
                         
-                        @* El botón de continuar solo se habilita si hay libros en el carrito (Flujo Alternativo 1) *@
+                        @* El botón solo aparece cuando hay al menos un libro seleccionado (Flujo Alternativo 1) *@
                         <button class="btn btn-success w-100" @onclick="IrAHacerResena">Hacer reseña</button>
                     }
                 </div>
@@ -120,23 +123,25 @@
 </div>
 
 @code {
+    // Lista de libros mostrados en la tabla y valores actuales de los filtros
     private ICollection<LibroParaReseñarDTO>? libros;
     private string? filtroTipoLibro;
     private string? filtroGenero;
 
+    // Al cargar la vista me suscribo a los cambios del estado y traigo el catálogo inicial
     protected override async Task OnInitializedAsync()
     {
-        // Suscribir la UI a los cambios del carrito para que se actualice al instante
         ResenaState.OnChange += StateHasChanged;
         await BuscarLibros();
     }
 
+    // Limpio la suscripción al cerrar la vista para evitar fugas de memoria
     public void Dispose()
     {
-        // Limpiar la suscripción al salir de la página
         ResenaState.OnChange -= StateHasChanged;
     }
 
+    // Consulta la API aplicando los filtros; si falla, deja la lista vacía para mostrar el aviso
     private async Task BuscarLibros()
     {
         try
@@ -149,19 +154,21 @@
         }
     }
 
+    // Añade el libro elegido al carrito compartido
     private void SeleccionarLibro(LibroParaReseñarDTO libro)
     {
         ResenaState.AddLibroToResena(libro);
     }
 
+    // Quita un libro del carrito compartido (Flujo Alternativo 2)
     private void EliminarLibro(ResenaItemDTO item)
     {
         ResenaState.RemoveResenaItem(item);
     }
 
+    // Navega a la vista de creación conservando los libros seleccionados en ResenaState
     private void IrAHacerResena()
     {
-        // Navegaremos al siguiente paso más adelante. De momento, dejamos la ruta preparada.
         NavManager.NavigateTo("/resenas/crear");
     }
 }

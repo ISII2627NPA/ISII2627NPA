@@ -6,6 +6,7 @@ using Xunit.Abstractions;
 
 namespace AppForSEII.UIT.CU_ResenarLibros
 {
+    // Page Object para comprobar los datos en la vista de detalle de la reseña (DetailResena.razor)
     public class DetailResena_PO : PageObject
     {
         public DetailResena_PO(IWebDriver driver, ITestOutputHelper output)
@@ -13,6 +14,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
         {
         }
 
+        // Comprueba que todos los campos del resumen de la reseña coincidan con lo esperado
         public bool CheckResenaDetail(
             string tituloResena,
             string nombre,
@@ -20,6 +22,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             string telefono,
             DateTime fechaResena)
         {
+            // Espero a que aparezca la fecha para asegurarme de que la API ya cargó la vista
             WaitForBeingVisible(By.Id("FechaResena"));
 
             bool result = true;
@@ -32,6 +35,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             return result;
         }
 
+        // Método auxiliar para comprobar el texto de un elemento por su Id y dejar constancia en la salida si falla
         private bool CheckField(string elementId, string expected)
         {
             var actual = _driver.FindElement(By.Id(elementId)).Text;
@@ -43,6 +47,7 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             return true;
         }
 
+        // Comprueba que las filas de la tabla de libros reseñados coincidan con las esperadas
         public bool CheckListOfLibrosResenados(List<string[]> expectedItems)
         {
             return CheckBodyTable(expectedItems, By.Id("LibrosResenados"));
