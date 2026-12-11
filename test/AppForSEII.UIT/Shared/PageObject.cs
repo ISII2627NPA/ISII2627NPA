@@ -78,11 +78,10 @@ namespace AppForSEII.UIT.Shared
                     .Select(m => m.Text) //we return the text of the row
                     .ToList()[i];
 
-                if (!actualRow.StartsWith(expectedRow))
+                if (!actualRow.Replace(",", ".").StartsWith(expectedRow.Replace(",", ".")))
                 {
                     _output.WriteLine($"Error: \n \t expected row:{expectedRow} \n \t actual row:{actualRow}");
                     result = false;
-
                 }
             }
             return result;
