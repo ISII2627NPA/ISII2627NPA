@@ -227,5 +227,71 @@ namespace AppForSEII.UIT.CU_ResenarLibros
             Assert.True(createResena.CheckListOfResenaItems(expectedItems));
             Assert.True(createResena.CheckResenaInfoPreserved(nombre, apellidos, direccion, telefono, tituloResena));
         }
+    
+
+
+
+
+
+
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC4_1_Examen()
+        {
+            string nombre = "Peter";
+            string apellidos = "Jackson";
+            string direccion = "Calle Mayor 12, Albacete";
+            string telefono = "600000000";
+            string tituloResena = "Resena: Gran obra";
+            int calificacion = 5;
+            string descripcion = "Una obra maestra imprescindible de la ciencia ficción.";
+
+
+            var filtroTipo = new List<string[]>
+            {
+                new string[] { libroTitulo2, libroAutor2, libroTipo2, libroGenero2, libroEditorial2 }
+            };
+            var filtroGenero = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroAutor1, libroTipo1, libroGenero1, libroEditorial1 }
+            };
+            var expectedItems = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroTipo1, libroEditorial1 }
+            };
+            var expectedLibros = new List<string[]>
+            {
+                new string[] { libroTitulo1, libroEditorial1, libroTipo1, $"{calificacion} / 5", descripcion }
+            };
+
+
+
+            // 1) y 2)
+            InitialStepsForResenarLibros_UIT();
+            listLibros.FilterLibros(libroTipo2,"");
+            Assert.True(listLibros.CheckListOfLibros(filtroTipo));
+            listLibros.SelectLibros(new List<string>{libroTitulo2});
+
+            // 3) y 4)
+            listLibros.FilterLibros("",libroGenero1);
+            Assert.True(listLibros.CheckListOfLibros(filtroGenero));
+            listLibros.SelectLibros(new List<string>{libroTitulo1});
+
+            // 5
+            listLibros.RemoveLibroFromCart(libroTitulo2);
+            listLibros.PressHacerResena();
+            Assert.True(createResena.CheckListOfResenaItems(expectedItems));
+            createResena.FillInResenaInfo(nombre, apellidos, direccion, telefono, tituloResena);
+            createResena.FillInLibroResena(libroId1, calificacion, descripcion);
+            createResena.PressPublicarResena();
+            
+          
+            Assert.True(
+                detailResena.CheckResenaDetail(tituloResena, nombre, apellidos, telefono, DateTime.Today),
+                "Error: los datos del resumen de la reseña no coinciden.");
+            Assert.True(
+                detailResena.CheckListOfLibrosResenados(expectedLibros),
+                "Error: los libros mostrados en el detalle de la reseña no coinciden.");
+        }
     }
 }
