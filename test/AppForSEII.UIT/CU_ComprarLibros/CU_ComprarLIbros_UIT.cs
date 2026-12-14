@@ -298,62 +298,53 @@ namespace AppForSEII.UIT.CU_ComprarLibros
             Assert.True(createCompra.CheckListOfCompraItems(expectedItems));
             Assert.True(createCompra.CheckCustomerInfoPreserved("Peter", "Jackson", "Calle Mayor 12", "600111222"));
         }
-        [Theory]
-        [InlineData(libroTitulo1, libroGenero1, libroEditorial1, libroPrecio1,2,null,"31.00 €")]
-        
-        [InlineData( libroTitulo2, libroGenero2, libroEditorial2, libroPrecio2,3,"DESC10","59.97 €")] 
-         [Trait("LevelTesting", "Funcional Testing")]
-        public void UC1_ExamenSprint3(
-          
-            string titulo,
-            string genero,
-            string editorial,
-            string precio,
-            int cantidad,
-            string codigoDescuento,
-            string Preciototal
-            
-
-            
-            )
-           
+         [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UC1_ExamenSprint3()
         {
+           
             var createCompra = new CreateCompra_PO(_driver, _output);
-            var detailCompra = new DetailCompra_PO(_driver, _output);
-            InitialStepsForComprarLibros_UIT();
-            listLibros.SelectLibros(new List<string> { titulo });
-            listLibros.ContinuarAComprar();
-            
-            createCompra.FillInCompraInfo(
-                "Peter", "Jackson", "Calle Mayor 12", "600111222", "Visa",
-                codigoDescuento: codigoDescuento,
-                numeroTarjeta: "1234567812345678",
-                fechaCaducidad: new DateTime(2028, 12, 31),
-                emailGooglePay: ""
-            );
-            createCompra.SetCantidadLibro(titulo, cantidad);
-            createCompra.PressConfirmarCompra();
-            var fechaCompra = DateTime.Today;
+             var detailCompra = new DetailCompra_PO(_driver, _output);
 
-            var expectedLibros = new List<string[]>
+             InitialStepsForComprarLibros_UIT();
+             
+            listLibros.FilterLibros(libroGenero1,"");
+             listLibros.SelectLibros(new List<string> { libroTitulo1});
+
+             listLibros.FilterLibros("",libroPrecio2);
+             listLibros.SelectLibros(new List<string> { libroTitulo2});
+
+             listLibros.RemoveLibroFromCart(libroTitulo1);
+            listLibros.ContinuarAComprar();
+
+            createCompra.FillInCompraInfo
+            ("Peter", "Jackson", "Calle Mayor 12", "600111222", "PayPal", telefonoPayPal: "600000000");
+            createCompra.SetCantidadLibro(libroTitulo2,2);
+            createCompra.PressConfirmarCompra();
+
+             Assert.True(
+                detailCompra.CheckCompraDetail(
+                    "Peter", "Jackson", "Calle Mayor 12", "600111222", "PayPal",
+                    "Ninguno", DateTime.Today, 2, "39.98 €"),
+                "Error: los datos del resumen de la compra no coinciden.");
+
+                 var expectedLibros = new List<string[]>
             {
-                new string[] { titulo,genero,editorial,cantidad.ToString(),precio }
+                new string[] { libroTitulo2, libroGenero2, libroEditorial2, "2", libroPrecio2 }
             };
-            // Comprueba que la tabla de libros comprados coincide con 'expectedLibros'
+            
             Assert.True(
                 detailCompra.CheckListOfLibros(expectedLibros),
                 "Error: los libros mostrados en el detalle no coinciden.");
 
-            Assert.True(detailCompra.CheckCompraDetail(
-                    "Peter", "Jackson", "Calle Mayor 12", "600111222", "Visa",
-                    codigoDescuento ?? "Ninguno", fechaCompra, cantidad, Preciototal),
-                "Error: los datos del resumen de la compra no coinciden.");
-        }
+
+       
 
           
          
 
         }
+    }
 
 
     }
