@@ -291,5 +291,58 @@ namespace AppForSEII.UIT.UC_Subastar
             Assert.True(createSubasta_PO.CheckClientData(nombre, apellidos, telefono));
             Assert.True(createSubasta_PO.CheckListOfSubastaItems(expectedItemsDespues));
         }
+
+
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+
+        public void ejercicioSprint3()
+        {
+            string nombre="Pablo";
+            string apellidos="Caballero";
+            string telefono="999888777";
+            string metodoPago="PayPal";
+            string datoPago="999888777";
+            double precio=25.00;
+            string descripcion="Este libro esta en muy buen estado";
+            string precioFormateado = $"{precio:0.00} €";
+
+            var expectedItemsCreate=new List<string[]>
+            {
+                new string[]{libroTitulo3, libroAutor3, libroEditorial3}
+            };
+
+            var expectedItemsDetail=new List<string[]>
+            {
+                new string[]{libroTitulo3, libroAutor3, libroEditorial3, descripcion, precioFormateado}
+            };
+
+            InitialStepsForSubastarLibros();
+            Thread.Sleep(1000);
+
+            listLibros_PO.FilterLibros(libroTitulo1,"");
+            listLibros_PO.SelectLibros(new List<string>{libroTitulo1});
+
+            listLibros_PO.FilterLibros("", "Penguin");
+            listLibros_PO.SelectLibros(new List<string>{libroTitulo3});
+            listLibros_PO.ContinuarAPujar();
+            Thread.Sleep(1000);
+
+            createSubasta_PO.PressModifyLibros();
+            listLibros_PO.RemoveLibroFromCart(libroTitulo1);
+            listLibros_PO.ContinuarAPujar();
+            Thread.Sleep(1000);
+
+            Assert.True(createSubasta_PO.CheckListOfSubastaItems(expectedItemsCreate));
+            createSubasta_PO.FillInSubastaInfo(nombre, apellidos, telefono, metodoPago, datoPago);
+            createSubasta_PO.FillInLibroBid(libroId3,precio.ToString(), descripcion);
+            createSubasta_PO.PressConfirmarPujas();
+            Thread.Sleep(1000);
+
+            Assert.True(detailSubasta_PO.CheckListOfLibrosSubastados(expectedItemsDetail));
+            Assert.True(detailSubasta_PO.CheckSubastaDetail(nombre, apellidos, telefono, DateTime.Today, precioFormateado));
+
+        }
+
     }
 }
